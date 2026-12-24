@@ -33,6 +33,7 @@ export const FichaInstituicao = z.object({
   nome: z.string().default(''),
   cidade: z.string().default(''),
   endereco: z.string().default(''),
+  predio: z.string().default(''), // bloco ou prédio, quando há mais de um no endereço
   bairro: z.string().default(''),
   rede: z.string().default(''),
   nivelEnsino: z.union([z.string(), z.array(z.string())]).default([]),

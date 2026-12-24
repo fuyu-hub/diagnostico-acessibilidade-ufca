@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { describe, it, expect, vi } from 'vitest';
 import { extrairDadosInstituicao, gerarPdfVistoria } from '../relatorios/geradorPdf.js';
 import { gerarPlanilhaVistoria } from '../relatorios/geradorExcel.js';
@@ -28,6 +29,7 @@ describe('Relatórios e Exportação (Escopo 4)', () => {
       data: '2026-09-17',
       avaliadores: ['Prof. Silva', 'Eng. Maria'],
       bairro: 'Centro',
+      predio: 'Bloco A',
       rede: 'Estadual',
       nivelEnsino: ['Fundamental', 'Médio'],
       numAlunos: 450,
@@ -95,6 +97,19 @@ describe('Relatórios e Exportação (Escopo 4)', () => {
     const resultado = await gerarPlanilhaVistoria(vistoria);
     expect(resultado.sucesso).toBe(true);
     expect(resultado.nomeArquivo.toLowerCase()).toContain('campus crato');
+  });
+
+  it('4a. O bloco ou prédio aparece no PDF e no Excel', async () => {
+    const vistoria = { id: 'v-predio', nome: 'Campus Crato', cidade: 'Crato', predio: 'Bloco Azul', respostas: { 1: { valor: 'conforme' } } };
+    expect((await gerarPdfVistoria(vistoria)).doc.output()).toContain('Bloco Azul');
+
+    let arquivo;
+    const criar = vi.spyOn(globalThis.URL, 'createObjectURL').mockImplementation(b => { arquivo = b; return 'blob:x'; });
+    await gerarPlanilhaVistoria(vistoria);
+    criar.mockRestore();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await arquivo.arrayBuffer());
+    expect(wb.worksheets[0].getCell('D3').value).toBe('Campus Crato (Bloco Azul)');
   });
 
   it('4b. PDF inclui as fotos além da primeira em "Fotos adicionais"', async () => {

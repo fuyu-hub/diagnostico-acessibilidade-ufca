@@ -21,7 +21,7 @@ export default function Vistoria({ registro, voltarPara, onVoltar, onExcluida })
   const respostas = registro.respostas ?? {};
   const geral = indiceDe(ITENS_TECNICOS, respostas).classificacao;
   const dados = [
-    ['Endereço', f.endereco], ['Bairro', f.bairro], ['Cidade', f.cidade], ['Rede', f.rede],
+    ['Endereço', f.endereco], ['Bloco ou prédio', f.predio], ['Bairro', f.bairro], ['Cidade', f.cidade], ['Rede', f.rede],
     ['Nível de ensino', f.nivelEnsino], ['Alunos', f.numAlunos], ['Pavimentos', f.numPavimentos],
     ['Ano de construção', f.anoConstrucao], ['Data da vistoria', dataBr(f.data)],
     ['Horário', [f.horarioInicio, f.horarioTermino].map(texto).filter(Boolean).join(' a ')],

@@ -11,7 +11,7 @@ export function dataBr(valor) {
   return v && !Number.isNaN(data.getTime()) ? data.toLocaleDateString('pt-BR') : '';
 }
 
-export const localDe = r => texto(r.ficha?.endereco) || 'Endereço não informado';
+export const localDe = r => [texto(r.ficha?.endereco) || 'Endereço não informado', texto(r.ficha?.predio)].filter(Boolean).join(' · ');
 
 export const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -20,7 +20,7 @@ export const hoje = () => new Date().toLocaleDateString('sv-SE');
 export function filtrar(registros, busca) {
   const alvo = normalizar(busca.trim());
   return registros.filter(r => normalizar(
-    [r.ficha?.endereco, r.ficha?.bairro, r.ficha?.cidade, r.ficha?.rede, r.id].map(texto).join(' '),
+    [r.ficha?.endereco, r.ficha?.predio, r.ficha?.bairro, r.ficha?.cidade, r.ficha?.rede, r.id].map(texto).join(' '),
   ).includes(alvo));
 }
 

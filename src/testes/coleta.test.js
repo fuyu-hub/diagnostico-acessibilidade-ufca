@@ -48,7 +48,18 @@ function servidor({ falha } = {}) {
 }
 
 describe('Coleta para pesquisa', () => {
-  it('com o termo 3.0, leva endereço e bairro, mas não nomes, observações nem fotos', () => {
+  it('o bloco ou prédio só vai com o termo 3.1', () => {
+    const com = versaoTermo => {
+      const v = vistoria({ consentimento: { aceito: true, versaoTermo, dataAceite: '2026-12-24T10:00:00.000Z' } });
+      return montarCopiaPesquisa({ ...v, instituicao: { ...v.instituicao, predio: ' Bloco A ' } }).ficha;
+    };
+    expect(com('3.1').predio).toBe('Bloco A');
+    expect(com('3.0')).toMatchObject({ endereco: 'Rua A, 10' });
+    expect(com('3.0')).not.toHaveProperty('predio');
+    expect(com('2.0')).not.toHaveProperty('predio');
+  });
+
+  it('com o termo atual, leva endereço e bairro, mas não nomes, observações nem fotos', () => {
     const copia = montarCopiaPesquisa(vistoria());
     expect(copia.ficha).toMatchObject({ endereco: 'Rua A, 10', bairro: 'Centro' });
     expect(JSON.stringify(copia)).not.toMatch(/Escola Modelo|Ana|Maria|data:image/);

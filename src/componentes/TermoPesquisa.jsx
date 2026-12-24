@@ -15,12 +15,12 @@ export default function TermoPesquisa({ className }) {
       <div>
         <p><strong>Termo de privacidade e uso de dados</strong>, conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).</p>
         <p><strong>Quem é responsável:</strong> a Universidade Federal do Cariri (UFCA), por meio do projeto de extensão Caminho Acessível.</p>
-        <p><strong>O que é enviado para a pesquisa:</strong> as respostas do checklist, a triagem e a nota; o endereço, o bairro e a cidade; a data e o horário da vistoria; a rede e o nível de ensino, o número de alunos e de pavimentos e o ano de construção; a versão do app e um código aleatório do aparelho.</p>
-        <p><strong>O que não é enviado para a pesquisa:</strong> fotos, observações, nome da escola e nomes de pessoas. O endereço pode permitir identificar a escola. No campo de endereço, não escreva nomes de pessoas.</p>
+        <p><strong>O que é enviado para a pesquisa:</strong> as respostas do checklist, a triagem e a nota; o endereço, o bloco ou prédio, o bairro e a cidade; a data e o horário da vistoria; a rede e o nível de ensino, o número de alunos e de pavimentos e o ano de construção; a versão do app e um código aleatório do aparelho.</p>
+        <p><strong>O que não é enviado para a pesquisa:</strong> fotos, observações, nome da escola e nomes de pessoas. O endereço pode permitir identificar a escola. Nos campos de endereço e de bloco, não escreva nomes de pessoas nem o da escola.</p>
         <p><strong>Vistoria em grupo:</strong> se você usar essa função, o nome que digitar, as respostas, as observações e a ficha da escola ficam no servidor e são vistos por quem participa do grupo. As fotos não vão para o servidor.</p>
         <p><strong>Para quê:</strong> estudar a acessibilidade das escolas e apoiar melhorias. Os dados não são vendidos nem usados para publicidade, e os resultados publicados não identificam pessoas.</p>
         <p><strong>Base legal:</strong> realização de estudos por órgão de pesquisa, com anonimização sempre que possível (art. 7º, IV, da LGPD).</p>
-        <p><strong>Quando:</strong> ao concluir uma vistoria, assim que houver internet. Vistorias criadas com o termo anterior seguem sem endereço, bairro, data e horário.</p>
+        <p><strong>Quando:</strong> ao concluir uma vistoria, assim que houver internet. Vistorias criadas com um termo anterior enviam só o que ele previa.</p>
         <p><strong>Onde fica e quem acessa:</strong> no Google Firebase e em uma pasta restrita do Google Drive, em JSON e PDF, com acesso só da equipe do projeto. O Google guarda os dados em nome do projeto e pode usar servidores fora do Brasil.</p>
         <p><strong>Por quanto tempo:</strong> enquanto durarem o projeto e a pesquisa. Depois, os dados são apagados ou mantidos sem identificação.</p>
         <p><strong>Seus direitos:</strong> você pode pedir confirmação do uso, acesso, correção ou exclusão dos seus dados, opor-se ao uso e reclamar à Autoridade Nacional de Proteção de Dados (ANPD). Fale com a coordenação do projeto ou com o encarregado de dados da UFCA e informe o endereço e a data da vistoria.</p>

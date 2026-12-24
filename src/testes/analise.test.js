@@ -21,6 +21,14 @@ describe('Análise geral do painel', () => {
     expect(maisRecentes([v('a', { cidade: 'Crato' }), v('b', { cidade: 'Crato' })])).toHaveLength(2);
   });
 
+  it('o bloco ou prédio separa vistorias do mesmo endereço e reúne revistorias', () => {
+    const b = (id, predio, data) => v(id, { endereco: 'Rua A, 1', cidade: 'Crato', predio, data });
+    const lista = [b('a1', 'Bloco A', '2026-12-01'), b('a2', 'bl. a', '2026-12-10'), b('m', 'Bloco M', '2026-12-02')];
+    expect(maisRecentes(lista).map(r => r.id)).toEqual(['a2', 'm']);
+    expect(parecidos(maisRecentes(lista))).toEqual([]);
+    expect(parecidos([lista[0], b('sem', '', '2026-12-03')])).toHaveLength(1);
+  });
+
   it('de cada local, fica a vistoria de data mais recente, não a que chegou por último', () => {
     const nova = v('nova', { endereco: 'Rua A, 1', data: '2026-12-10' }, {}, '2026-12-11T10:00:00Z');
     const antiga = v('antiga', { endereco: 'R. A, 1', data: '2026-11-01' }, {}, '2026-12-20T10:00:00Z');

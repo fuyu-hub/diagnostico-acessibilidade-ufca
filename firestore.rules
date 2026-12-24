@@ -18,16 +18,18 @@ service cloud.firestore {
     }
 
     // ---- Coleta para pesquisa: cópia sem fotos, observações nem nomes. Endereço e
-    // datas só são aceitos com o termo 3.0; o 2.0 prometia não enviá-los ----
+    // datas só são aceitos a partir do termo 3.0, e o bloco ou prédio, do 3.1 ----
 
     function fichaPesquisaValida(f, termo) {
       let basicos = ['cidade', 'rede', 'nivelEnsino', 'numAlunos', 'numPavimentos', 'anoConstrucao'];
       let local = ['endereco', 'bairro', 'data', 'dataTermino', 'horarioInicio', 'horarioTermino'];
       return f is map
         && (f.keys().hasOnly(basicos)
-            || (termo == '3.0' && f.keys().hasOnly(basicos.concat(local))))
+            || (termo == '3.0' && f.keys().hasOnly(basicos.concat(local)))
+            || (termo == '3.1' && f.keys().hasOnly(basicos.concat(local).concat(['predio']))))
         && textoAte(f.get('endereco', ''), 300)
-        && textoAte(f.get('bairro', ''), 300);
+        && textoAte(f.get('bairro', ''), 300)
+        && textoAte(f.get('predio', ''), 60);
     }
 
     function copiaPesquisaValida() {

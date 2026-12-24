@@ -106,7 +106,7 @@ export default function Resultado() {
           <div className={styles.cabecalho}>
             <h2 className={styles.titulo}>{vistoria.nome}</h2>
             <p className={styles.subtitulo}>
-              {vistoria.bairro ? `${vistoria.bairro}, ` : ''}{vistoria.cidade || 'Local não informado'} · {vistoria.data ? vistoria.data.split('-').reverse().join('/') : 'Data não informada'}
+              {vistoria.predio ? `${vistoria.predio}, ` : ''}{vistoria.bairro ? `${vistoria.bairro}, ` : ''}{vistoria.cidade || 'Local não informado'} · {vistoria.data ? vistoria.data.split('-').reverse().join('/') : 'Data não informada'}
             </p>
           </div>
 
