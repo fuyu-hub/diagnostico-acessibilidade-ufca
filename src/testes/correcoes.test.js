@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { entrarNoGrupo, sairDoGrupo, iniciarSincronizacao, contarRetidas, fotosFaltando } from '../dados/sincronizacao.js';
+import { entrarNoGrupo, sairDoGrupo, iniciarSincronizacao, contarRetidas, contarPorPessoa, fotosFaltando } from '../dados/sincronizacao.js';
 import { obterAutorLocal } from '../dados/identidade.js';
 import { anotarNaDivergencia, mesclarItem, opcoesDoItem, temDivergencia } from '../dados/mescla.js';
 import { enviarPendentes, estadoEnvio, precisaEnviar } from '../dados/coleta.js';
@@ -73,6 +73,13 @@ describe('Correções da auditoria', () => {
     const n = nuvem({ grupo: { status: 'concluida' }, docs: { eu: { nome: 'João', respostas: {} } } });
     await sairDoGrupo({ grupo: { codigo: 'c', nome: 'João' }, dadosVistoria: { 1: resposta('eu', 't1') } }, n.conectar);
     expect(n.docs.eu).toMatchObject({ saiuEm: 'agora', respostas: {} });
+  });
+
+  it('conta quantas respostas são de cada pessoa, sem perder as de quem saiu', () => {
+    const dados = { 1: resposta('eu', 't1'), 2: resposta('ana', 't1'), 3: resposta('ana', 't2'), 4: resposta('saiu', 't1'), 5: { observacao: 'x' }, 99: resposta('eu', 't1') };
+    const itens = [1, 2, 3, 4, 5].map(id => ({ id }));
+    expect(contarPorPessoa(dados, itens, [{ autor: 'eu' }, { autor: 'ana' }, { autor: 'bia' }]))
+      .toEqual({ total: 4, porAutor: { eu: 1, ana: 2, bia: 0 }, outras: 1 });
   });
 
   it('não espera fotos de quem saiu', () => {
