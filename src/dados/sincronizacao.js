@@ -6,7 +6,7 @@
 // coisa um para o outro. As fotos ficam em cada aparelho: a mescla nunca as apaga.
 // O código do grupo é o segredo do link: quem o tem pode entrar e editar.
 
-import { mesclarCopias } from './mescla.js';
+import { mesclarCopias, opcoesDoItem } from './mescla.js';
 import { listarFotos, camposFotos } from './fotos.js';
 import { obterAutorLocal } from './identidade.js';
 
@@ -88,6 +88,19 @@ function comPrazo(promessa, mensagem) {
 
 const SEM_INTERNET = 'Sem resposta do servidor. Confira a internet e tente de novo.';
 
+const mesmoRegistro = (a, b) => a.autor === b.autor && a.atualizadaEm === b.atualizadaEm;
+
+/**
+ * Quantas respostas dadas neste aparelho ainda não aparecem em nenhuma cópia do servidor.
+ * @param {object[]} copias - respostas de todos os participantes, inclusive a deste aparelho
+ */
+export function contarRetidas(dadosLocais = {}, copias = [], autorLocal = obterAutorLocal()) {
+  return Object.entries(dadosLocais).filter(([id, valor]) => (
+    valor?.atualizadaEm && valor.autor === autorLocal &&
+    !copias.some(copia => opcoesDoItem(copia?.[id]).some(r => mesmoRegistro(r, valor)))
+  )).length;
+}
+
 function exigirInternet() {
   if (globalThis.navigator?.onLine === false) {
     throw new Error('Para compartilhar ou entrar em uma vistoria em grupo, é preciso internet.');
@@ -148,24 +161,42 @@ export async function lerGrupo(codigo, conectar) {
   return snap.data();
 }
 
+/** Cópia que este aparelho já tinha no grupo, ou `null` se nunca entrou. */
+async function lerPropriaCopia(ref, fs) {
+  try {
+    const snap = await comPrazo(fs.getDocFromServer(ref), SEM_INTERNET);
+    return snap.exists() ? snap.data() : null;
+  } catch (err) {
+    // As regras só deixam ler quem já participa: a recusa quer dizer que é a primeira entrada
+    if (err?.code === 'permission-denied') return null;
+    throw err;
+  }
+}
+
 /**
- * Entra no grupo: grava a própria cópia e baixa as dos outros.
- * @returns {{ grupoDoc, copias, grupo }} `grupo` é o campo a gravar na vistoria local
+ * Entra no grupo: grava a própria cópia e baixa as dos outros. Quem está voltando (excluiu a
+ * vistoria e abriu o link de novo) parte da cópia que já estava no servidor, sem apagá-la.
+ * @param {Function} obterDadosLocais - recebe o id da vistoria e devolve as respostas já neste aparelho
+ * @returns {{ grupoDoc, copias, grupo }} `copias` inclui a própria; `grupo` vai para a vistoria local
  */
-export async function entrarNoGrupo(codigo, nome, conectar, dadosLocais = {}) {
+export async function entrarNoGrupo(codigo, nome, conectar, obterDadosLocais = () => ({})) {
   const grupoDoc = await lerGrupo(codigo, conectar);
   if (grupoDoc.status !== 'aberta') {
-    throw new Error('Esta vistoria já foi concluída por quem a compartilhou.');
+    throw new Error('Quem compartilhou fechou este grupo. Para entrar, peça para reabrir.');
   }
 
   const { db, fs, uid } = await conectar();
-  await comPrazo(fs.setDoc(
-    fs.doc(db, 'grupos', codigo, 'participantes', uid),
-    copiaDoParticipante(nome, dadosLocais, fs, true),
-  ), SEM_INTERNET);
+  const ref = fs.doc(db, 'grupos', codigo, 'participantes', uid);
+  const anterior = await lerPropriaCopia(ref, fs);
+  const locais = obterDadosLocais(grupoDoc.vistoriaId) || {};
+  const respostas = aplicarCopiasRemotas(locais, [anterior?.respostas || {}]) || locais;
+  const copia = copiaDoParticipante(nome, respostas, fs, !anterior);
+  await comPrazo(anterior
+    ? fs.setDoc(ref, copia, { mergeFields: Object.keys(copia) })
+    : fs.setDoc(ref, copia), SEM_INTERNET);
 
   const snap = await comPrazo(fs.getDocs(fs.collection(db, 'grupos', codigo, 'participantes')), SEM_INTERNET);
-  const copias = snap.docs.filter(d => d.id !== uid).map(d => d.data().respostas || {});
+  const copias = snap.docs.map(d => d.data().respostas || {});
 
   return {
     grupoDoc,
@@ -183,38 +214,40 @@ export async function entrarNoGrupo(codigo, nome, conectar, dadosLocais = {}) {
  * Mantém uma vistoria em grupo sincronizada enquanto o app está aberto.
  * @param {object} opcoes
  * @param {Function} opcoes.obterLocal - devolve a vistoria atual deste aparelho
- * @param {Function} opcoes.aplicarRemoto - recebe as respostas mescladas para salvar
+ * @param {Function} opcoes.aplicarRemoto - recebe as cópias dos outros, para mesclar sobre o estado mais novo
+ * @param {Function} opcoes.aoMudarFechamento - recebe se o grupo está fechado, para guardar na vistoria
  * @param {Function} opcoes.aoMudarEstado - recebe o estado para a tela
  */
-export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemoto, aplicarFicha, aoMudarEstado }) {
+export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemoto, aplicarFicha, aoMudarFechamento, aoMudarEstado }) {
   let parado = false;
   let nuvem = null;
   let timer = null;
   let ultimaEnviada = null;
   let fichaNoServidor = null;
+  let copiasNoServidor = [];
   const cancelar = [];
-  const estado = { participantes: [], pendente: false, semInternet: false, ultimaSincronizacao: null, erro: null };
+  const estado = { participantes: [], pendente: false, semInternet: false, ultimaSincronizacao: null, erro: null, retidas: 0 };
 
   function emitir(parcial) {
     Object.assign(estado, parcial);
     if (!parado) aoMudarEstado({ ...estado });
   }
 
+  // A mescla é feita por quem guarda o estado: uma resposta dada neste instante não se perde
   function receber(docs, uid) {
     const copias = docs.filter(d => d.id !== uid).map(d => d.data().respostas || {});
-    const local = obterLocal();
-    if (!local || copias.length === 0) return;
-    const novo = aplicarCopiasRemotas(local.dadosVistoria, copias);
-    if (novo) aplicarRemoto(novo);
+    if (copias.length > 0) aplicarRemoto(copias);
   }
+
+  const contarAsRetidas = () => contarRetidas(obterLocal()?.dadosVistoria, copiasNoServidor);
 
   function enviar() {
     clearTimeout(timer);
     timer = null;
     const local = obterLocal();
     // Grupo concluído: as regras recusam escritas, e o que mudar fica só neste aparelho
-    if (estado.status === 'concluida') {
-      emitir({ pendente: false });
+    if (estado.status === 'concluida' || (!estado.status && local?.grupo?.fechado)) {
+      emitir({ pendente: false, retidas: contarAsRetidas() });
       return Promise.resolve();
     }
     if (!nuvem || !local?.grupo || local.dataUltimaEdicao === ultimaEnviada) return Promise.resolve();
@@ -251,7 +284,9 @@ export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemo
 
       cancelar.push(fs.onSnapshot(participantes, { includeMetadataChanges: true }, snap => {
         const confirmado = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+        copiasNoServidor = snap.docs.map(d => d.data().respostas || {});
         emitir({
+          retidas: contarAsRetidas(),
           erro: null,
           pendente: snap.metadata.hasPendingWrites || timer !== null,
           semInternet: snap.metadata.fromCache && globalThis.navigator?.onLine === false,
@@ -275,12 +310,17 @@ export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemo
         if (!snap.exists()) return;
         const g = snap.data();
         const responsavel = g.criadoPor === uid;
+        const passouAAberta = g.status === 'aberta' && estado.status !== 'aberta';
         fichaNoServidor = JSON.stringify({ ficha: g.ficha || {}, blocoAvaliado: g.blocoAvaliado || '' });
         emitir({ status: g.status, responsavel, erro: g.status === 'concluida' ? null : estado.erro });
+        aoMudarFechamento?.(g.status === 'concluida');
         if (!responsavel && aplicarFicha) aplicarFicha(g.ficha || {}, g.blocoAvaliado);
+        // Ao abrir o app e quando o grupo é reaberto: leva o que ficou retido neste aparelho
+        if (passouAAberta) {
+          ultimaEnviada = null;
+          enviar();
+        }
       }, () => {}));
-
-      enviar();
     } catch (err) {
       emitir({ erro: err.code || err.message, semInternet: globalThis.navigator?.onLine === false });
     }
@@ -296,6 +336,9 @@ export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemo
 
     /** Botão "Sincronizar agora": envia já e busca as cópias no servidor. */
     async sincronizarAgora() {
+      if (globalThis.navigator?.onLine === false) {
+        throw new Error('Sem internet. Suas respostas estão salvas neste aparelho e seguem sozinhas quando a conexão voltar.');
+      }
       if (!nuvem) nuvem = await comPrazo(conectar(), SEM_INTERNET);
       const { db, fs, uid } = nuvem;
       ultimaEnviada = null;

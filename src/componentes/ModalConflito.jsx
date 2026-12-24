@@ -128,7 +128,7 @@ export default function ModalConflito({
               <IconGitMerge size={20} color="var(--accent)" />
               <div className={styles.textoAcao}>
                 <strong>Mesclar Respostas (Recomendado)</strong>
-                <span>Une as respostas de ambos. Em caso de conflito, a revisão maior vence.</span>
+                <span>Junta as respostas dos dois. Onde forem diferentes, as duas ficam guardadas para você escolher.</span>
               </div>
             </button>
 

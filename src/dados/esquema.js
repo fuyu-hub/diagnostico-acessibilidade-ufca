@@ -69,6 +69,8 @@ export const GrupoVistoria = z.object({
   nome: z.string(),
   papel: z.enum(['responsavel', 'participante']),
   entrouEm: z.string(),
+  // Quem compartilhou fechou o grupo. Guardado aqui para o app saber disso mesmo sem internet
+  fechado: z.boolean().optional(),
 });
 
 export const Vistoria = z.object({

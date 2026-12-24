@@ -4,7 +4,7 @@ import Topbar from '../componentes/Topbar';
 import DivergenciaItem from '../componentes/DivergenciaItem';
 import { temDivergencia } from '../dados/mescla';
 import { useVistoria } from '../contexto/VistoriaContext';
-import { TODOS_ITENS } from '../dados/checklist';
+import { TODOS_ITENS, rotuloItem } from '../dados/checklist';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from '../componentes/AbaGrupo.module.css';
 
@@ -31,20 +31,20 @@ export default function Divergencias() {
   return (
     <div className="app-shell">
       <Topbar titulo="Divergências" voltar={`/vistoria/${vistoria.id}?aba=grupo`} />
-      <main className="tela-body" style={{ padding: '24px 20px 48px', display: 'grid', gap: 16 }}>
+      <main className="tela-body" style={{ padding: '24px 20px 48px', display: 'grid', gap: 16, alignContent: 'start' }}>
         {itens.length === 0 ? (
           <section className={styles.cartao}>
-            <p className={`${styles.estado} ${styles.ok}`}><IconCircleCheck size={18} aria-hidden="true" /> Nenhuma divergência. As respostas do grupo combinam.</p>
+            <p className={`${styles.estado} ${styles.ok}`}><IconCircleCheck size={18} aria-hidden="true" /> Nenhuma divergência em aberto.</p>
           </section>
         ) : (
           <>
             <p className={styles.texto}>
-              {itens.length === 1 ? '1 item tem' : `${itens.length} itens têm`} respostas diferentes. Para cada um, escolha a que vale.
+              {itens.length === 1 ? '1 item tem' : `${itens.length} itens têm`} respostas diferentes. {vistoria.grupo?.papel === 'participante' ? 'Quem compartilhou a vistoria escolhe a que vale.' : 'Para cada um, escolha a que vale.'}
             </p>
             {itens.map(({ item, indice }) => (
               <section key={item.id} className={styles.cartao} aria-labelledby={`pergunta-${item.id}`}>
                 <p id={`pergunta-${item.id}`} className={styles.texto}>
-                  <strong>Item {indice + 1}</strong> · {item.pergunta}
+                  <strong>{rotuloItem(item)}</strong> · {item.pergunta}
                 </p>
                 <DivergenciaItem vistoria={vistoria} itemId={String(item.id)} />
                 <button type="button" className="btn-nav" onClick={() => navegar(`/checklist/${vistoria.id}/item/${indice + 1}`)}>

@@ -34,6 +34,7 @@ import {
 import { useLeituraVoz, vozSuportada, vozPortugues } from '../utilitarios/leituraVoz';
 import { useAplicativo, instalarAplicativo, atualizarAgora, ehIOS } from '../utilitarios/aplicativo';
 import { VERSAO_APP } from '../utilitarios/versaoApp';
+import { dataLocal } from '../utilitarios/data';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './Ajustes.module.css';
 
@@ -154,7 +155,7 @@ export default function Ajustes() {
       const blob = new Blob([raw], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const dataStr = new Date().toISOString().split('T')[0];
+      const dataStr = dataLocal();
       a.href = url;
       a.download = `backup_vistorias_${dataStr}.json`;
       document.body.appendChild(a);

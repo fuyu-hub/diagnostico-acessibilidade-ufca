@@ -4,9 +4,10 @@ import {
   IconCheck, IconX, IconMinus, IconBulb, IconRuler2, IconBook,
   IconCamera, IconTrash, IconHome, IconFilter, IconChevronLeft, IconChevronRight,
   IconPhoto, IconAlertCircle, IconVolume, IconPlayerStopFilled,
-  IconPlayerPauseFilled, IconPlayerPlayFilled, IconHelpCircle } from '@tabler/icons-react';
+  IconPlayerPauseFilled, IconPlayerPlayFilled, IconHelpCircle, IconLock } from '@tabler/icons-react';
 import { useVistoria } from '../contexto/VistoriaContext';
 import DivergenciaItem from '../componentes/DivergenciaItem';
+import { temDivergencia } from '../dados/mescla';
 import { useNotificacao } from '../contexto/NotificacaoContext';
 import DESCRICOES_IMAGENS from '../dados/imagens.json';
 import {
@@ -215,7 +216,7 @@ export default function ItemChecklist() {
   }
 
   async function selecionar(valor) {
-    if (!item || bloqueadoPorTriagem) return;
+    if (!item || bloqueado) return;
     clearTimeout(timerAvanco.current);
 
     if (ehTriagem && (valor === 'nao' || valor === 'nao-aplica')) {
@@ -236,7 +237,7 @@ export default function ItemChecklist() {
     vibrarResposta(valor);
     const forcado = aplicarDependencias(valor);
     const final = forcado || valor;
-    responderItem(id, item.id, { valor: final, obs, fotos });
+    responderItem(id, item.id, { valor: final, obs, fotos }, { decidir: true });
     marcarSalvo();
 
     const rotulo = ROTULO_VALOR[final] || final;
@@ -409,6 +410,9 @@ export default function ItemChecklist() {
   const triagemOrigem = TODOS_ITENS[posicaoTriagem - 1];
   // Só bloqueia se der para alterar a triagem (vistorias antigas podem citar uma triagem removida)
   const bloqueadoPorTriagem = Boolean(foiMarcadoPorTriagem && posicaoTriagem > 0);
+  // Divergência em grupo: quem compartilhou escolhe. Responder de novo aqui a decidiria sem querer
+  const aguardaDecisao = vistoria.grupo?.papel === 'participante' && temDivergencia(vistoria.dadosVistoria?.[item.id]);
+  const bloqueado = bloqueadoPorTriagem || aguardaDecisao;
 
   const descricaoImagem = item.imagem ? (DESCRICOES_IMAGENS[item.imagem] || item.subgrupo || 'Referência NBR 9050') : '';
   // Quadrada no celular e em pé; deitada nas telas de duas colunas (src/dados/ilustracoes.js)
@@ -523,7 +527,12 @@ export default function ItemChecklist() {
             {!ehTriagem && <span className="sr-only">{nomeItem}. </span>}
             {item.pergunta}
           </p>
-          {vistoria?.grupo && <DivergenciaItem vistoria={vistoria} itemId={String(item.id)} />}
+          {vistoria.grupo?.fechado && (
+            <div className={styles.faixaAuto} role="note">
+              <span><IconLock size={16} aria-hidden="true" /> Grupo fechado: o que mudar fica só neste aparelho.</span>
+            </div>
+          )}
+          <DivergenciaItem vistoria={vistoria} itemId={String(item.id)} />
           {foiMarcadoPorTriagem && (
             <div className={styles.faixaAuto} role="note">
               <span><IconFilter size={16} aria-hidden="true" /> Definido pela Pergunta de Triagem{triagemOrigem ? ` sobre ${triagemOrigem.subgrupo}` : ''}: marcado como Não se aplica.</span>
@@ -605,7 +614,7 @@ export default function ItemChecklist() {
                   aria-label={`${label}${selecionado ? ' (selecionado)' : ''}`}
                   aria-keyshortcuts={tecla}
                   tabIndex={selecionado || (!valorAtual && indiceOpcao === 0) ? 0 : -1}
-                  disabled={bloqueadoPorTriagem}
+                  disabled={bloqueado}
                   data-valor={valor}
                   className={`${styles.btnResposta} ${selecionado ? styles[`sel_${valor.replace('-', '_').replace('-', '_')}`] : ''} ${lendo('resposta') && selecionado ? styles.lendo : ''}`}
                   onClick={() => selecionar(valor)}

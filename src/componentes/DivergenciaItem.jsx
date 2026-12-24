@@ -31,6 +31,7 @@ export default function DivergenciaItem({ vistoria, itemId, compacto = false }) 
   const participantes = estadoGrupos?.[vistoria.vistoriaId]?.participantes || [];
   const divergente = temDivergencia(valor);
   const opcoes = opcoesDoItem(valor);
+  const podeDecidir = vistoria.grupo?.papel !== 'participante';
 
   function escolher(opcao) {
     responderItem(vistoria.id || vistoria.vistoriaId, itemId, {
@@ -39,7 +40,7 @@ export default function DivergenciaItem({ vistoria, itemId, compacto = false }) 
       fotos: listarFotos(valor),
       automatico: opcao.automatico,
       origemTriagem: opcao.origemTriagem,
-    });
+    }, { decidir: true });
     mostrarToast(`Ficou "${ROTULOS[opcao.resposta] || 'Sem resposta'}"`, 'sucesso');
   }
 
@@ -62,9 +63,11 @@ export default function DivergenciaItem({ vistoria, itemId, compacto = false }) 
   return (
     <section className={styles.caixa} aria-labelledby={`divergencia-${itemId}`}>
       <h2 id={`divergencia-${itemId}`} className={styles.titulo}>
-        <IconAlertTriangle size={18} aria-hidden="true" /> Respostas diferentes no grupo
+        <IconAlertTriangle size={18} aria-hidden="true" /> Respostas diferentes
       </h2>
-      <p className={styles.texto}>Escolha a que vale. A outra fica de fora da nota.</p>
+      <p className={styles.texto}>
+        {podeDecidir ? 'Escolha a que vale. A outra fica de fora da nota.' : 'Quem compartilhou a vistoria escolhe a que vale.'}
+      </p>
       <ul className={styles.opcoes}>
         {opcoes.map(o => (
           <li key={`${o.autor}-${o.atualizadaEm}-${o.resposta}`} className={styles.opcao}>
@@ -73,14 +76,14 @@ export default function DivergenciaItem({ vistoria, itemId, compacto = false }) 
               <span className={styles.meta}>{nomeDoAutor(o.autor, participantes)}{o.atualizadaEm ? ` · ${quando(o.atualizadaEm)}` : ''}</span>
               {o.observacao && <span className={styles.obs}>“{o.observacao}”</span>}
             </div>
-            <button
+            {podeDecidir && <button
               type="button"
               className={styles.btnEscolher}
               onClick={() => escolher(o)}
               aria-label={`Ficar com ${ROTULOS[o.resposta] || 'sem resposta'}, de ${nomeDoAutor(o.autor, participantes)}`}
             >
               <IconCheck size={18} aria-hidden="true" /> Ficar com esta
-            </button>
+            </button>}
           </li>
         ))}
       </ul>

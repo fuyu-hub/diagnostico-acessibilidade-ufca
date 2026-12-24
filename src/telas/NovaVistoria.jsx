@@ -5,6 +5,7 @@ import Topbar from '../componentes/Topbar';
 import { useNavegacao } from '../utilitarios/navegacao';
 import SeletorNivel, { OPCOES_REDE, OPCOES_NIVEL_ENSINO } from '../componentes/SeletorNivel';
 import { nuvemDisponivel } from '../dados/nuvem';
+import { dataLocal } from '../utilitarios/data';
 
 // O que foi digitado fica guardado: sair da ficha pela metade não perde o preenchimento
 const CHAVE_RASCUNHO = 'ufca:rascunhoNovaVistoria';
@@ -18,7 +19,7 @@ const fichaVazia = () => ({
   nivelEnsino: [],
   numAlunos: '',
   numPavimentos: '',
-  data: new Date().toISOString().split('T')[0],
+  data: dataLocal(),
   dataTermino: '',
   horarioInicio: '',
   horarioTermino: '',

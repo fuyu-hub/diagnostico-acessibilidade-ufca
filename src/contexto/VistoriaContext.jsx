@@ -28,8 +28,9 @@ import { gravarLote } from '../dados/gravacao.js';
 import { resolverConflito } from '../dados/conflito.js';
 import { calcularStatusVistoria } from '../dados/checklist.js';
 import { listarFotos, camposFotos } from '../dados/fotos.js';
-import { carimbarResposta, extrairCarimbos } from '../dados/mescla.js';
+import { anotarNaDivergencia, carimbarResposta, extrairCarimbos, temDivergencia } from '../dados/mescla.js';
 import { obterAutorLocal } from '../dados/identidade.js';
+import { dataLocal, horaLocal } from '../utilitarios/data.js';
 import { consentimentoParaNovaVistoria } from '../dados/consentimento.js';
 import { enviarPendentes, lerEnvios } from '../dados/coleta.js';
 import { nuvemDisponivel, conectarNuvem } from '../dados/nuvem.js';
@@ -78,7 +79,7 @@ function enriquecerParaUI(canonica) {
     id: canonica.vistoriaId,
     nome: canonica.blocoAvaliado,
     cidade: inst.cidade || '',
-    data: inst.data || canonica.dataCriacao?.split('T')[0] || '',
+    data: inst.data || (canonica.dataCriacao ? dataLocal(canonica.dataCriacao) : ''),
     dataTermino: inst.dataTermino || '',
     endereco: inst.endereco || '',
     bairro: inst.bairro || '',
@@ -144,7 +145,7 @@ function converterUIParaCanonica(vistoriaUI) {
     status: vistoriaUI.status || 'rascunho',
     revisao: typeof vistoriaUI.revisao === 'number' ? vistoriaUI.revisao : 0,
     dataCriacao: vistoriaUI.dataCriacao || dataAgora,
-    dataUltimaEdicao: dataAgora,
+    dataUltimaEdicao: vistoriaUI.dataUltimaEdicao || dataAgora,
     sincronizada: Boolean(vistoriaUI.sincronizada),
     dataUltimaSincronizacao: vistoriaUI.dataUltimaSincronizacao || null,
     consentimento: vistoriaUI.consentimento || { aceito: false, versaoTermo: '1.0', dataAceite: null },
@@ -377,9 +378,12 @@ export function VistoriaProvider({ children }) {
   const [estadoGrupos, setEstadoGrupos] = useState({});
   const sessoesRef = useRef(new Map());
 
-  const aplicarRespostasRemotas = useCallback((vistoriaId, dados) => {
+  // Mescla sobre o estado mais novo: uma resposta dada enquanto a cópia chegava não se perde
+  const aplicarRespostasRemotas = useCallback((vistoriaId, copias) => {
     setVistorias(prev => prev.map(v => {
       if (v.vistoriaId !== vistoriaId) return v;
+      const dados = aplicarCopiasRemotas(v.dadosVistoria, copias);
+      if (!dados) return v;
       const atualizada = {
         ...v,
         dadosVistoria: dados,
@@ -417,6 +421,16 @@ export function VistoriaProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agendarGravacao]);
 
+  // Guarda na vistoria se o grupo está fechado. Não conta como edição da vistoria.
+  const marcarFechamento = useCallback((vistoriaId, fechado) => {
+    setVistorias(prev => prev.map(v => {
+      if (v.vistoriaId !== vistoriaId || !v.grupo || Boolean(v.grupo.fechado) === fechado) return v;
+      const ui = enriquecerParaUI({ ...v, grupo: { ...v.grupo, fechado } });
+      agendarGravacao(ui);
+      return ui;
+    }));
+  }, [agendarGravacao]);
+
   useEffect(() => {
     if (carregando || !nuvemDisponivel()) return;
     const sessoes = sessoesRef.current;
@@ -442,7 +456,8 @@ export function VistoriaProvider({ children }) {
         codigo: v.grupo.codigo,
         conectar: conectarNuvem,
         obterLocal: () => vistoriasRef.current.find(x => x.vistoriaId === id),
-        aplicarRemoto: dados => aplicarRespostasRemotas(id, dados),
+        aplicarRemoto: copias => aplicarRespostasRemotas(id, copias),
+        aoMudarFechamento: fechado => marcarFechamento(id, fechado),
         aplicarFicha: (ficha, bloco) => aplicarFichaDoGrupo(id, ficha, bloco),
         aoMudarEstado: estado => setEstadoGrupos(prev => ({ ...prev, [id]: estado })),
       });
@@ -450,7 +465,7 @@ export function VistoriaProvider({ children }) {
       sessao.edicao = v.dataUltimaEdicao;
       sessoes.set(id, sessao);
     }
-  }, [vistorias, carregando, aplicarRespostasRemotas, aplicarFichaDoGrupo]);
+  }, [vistorias, carregando, aplicarRespostasRemotas, aplicarFichaDoGrupo, marcarFechamento]);
 
   useEffect(() => {
     const sessoes = sessoesRef.current;
@@ -580,7 +595,7 @@ export function VistoriaProvider({ children }) {
       numAlunos: String(dados.numAlunos || ''),
       numPavimentos: String(dados.numPavimentos || '1'),
       anoConstrucao: String(dados.anoConstrucao || ''),
-      data: dados.data || dataAgora.split('T')[0],
+      data: dados.data || dataLocal(),
       dataTermino: dados.dataTermino || '',
       horarioInicio: dados.horarioInicio || '',
       horarioTermino: dados.horarioTermino || '',
@@ -623,7 +638,9 @@ export function VistoriaProvider({ children }) {
   /**
    * Registra a resposta de um item do checklist com compatibilidade total
    */
-  function responderItem(vistoriaId, itemId, resposta) {
+  // `decidir`: a pessoa escolheu a resposta agora, o que encerra uma divergência. Sem isso, mudar só
+  // as fotos do item não conta como responder de novo.
+  function responderItem(vistoriaId, itemId, resposta, { decidir = false } = {}) {
     setVistorias(prev =>
       prev.map(v => {
         if (v.id !== vistoriaId && v.vistoriaId !== vistoriaId) {
@@ -652,8 +669,24 @@ export function VistoriaProvider({ children }) {
           };
         }
 
+        const soMudouFoto = !decidir && resposta && anterior?.atualizadaEm &&
+          anterior.resposta === nova.resposta && (anterior.observacao || '') === (nova.observacao || '');
+
         // Responder de novo um item com divergência também a encerra
-        dadosAtuais[idStr] = carimbarResposta(nova, anterior, obterAutorLocal());
+        if (soMudouFoto) {
+          dadosAtuais[idStr] = { ...anterior, ...camposFotos(listarFotos(nova)) };
+        } else if (!decidir && temDivergencia(anterior)) {
+          // Mudar a observação não escolhe entre as respostas: a divergência continua aberta
+          dadosAtuais[idStr] = anotarNaDivergencia(anterior, nova, obterAutorLocal());
+        } else {
+          dadosAtuais[idStr] = carimbarResposta(nova, anterior, obterAutorLocal());
+        }
+
+        // O horário de início é o da primeira resposta, e não o da primeira visita ao painel
+        const comecou = !Object.values(v.dadosVistoria || {}).some(d => d?.resposta) && nova.resposta;
+        const instituicao = comecou && !v.instituicao?.horarioInicio && v.grupo?.papel !== 'participante'
+          ? { ...(v.instituicao || {}), horarioInicio: horaLocal() }
+          : v.instituicao;
 
         // Determina novo status canônico conforme §2.1 e §7.1 do Escopo 1
         const novoStatus = calcularStatusVistoria(dadosAtuais, v.triagem);
@@ -663,6 +696,7 @@ export function VistoriaProvider({ children }) {
           status: novoStatus,
           revisao: (v.revisao || 0) + 1,
           dataUltimaEdicao: new Date().toISOString(),
+          instituicao,
           dadosVistoria: dadosAtuais,
         };
 
@@ -760,8 +794,11 @@ export function VistoriaProvider({ children }) {
     const existente = vistoriasRef.current.find(x => x.grupo?.codigo === codigo);
     if (existente) return existente.vistoriaId;
 
-    const { grupoDoc, copias, grupo } = await entrarNoGrupo(codigo, nome, conectarNuvem);
-    const local = vistoriasRef.current.find(x => x.vistoriaId === grupoDoc.vistoriaId);
+    const acharLocal = vistoriaId => vistoriasRef.current.find(x => x.vistoriaId === vistoriaId);
+    const { grupoDoc, copias, grupo } = await entrarNoGrupo(
+      codigo, nome, conectarNuvem, vistoriaId => acharLocal(vistoriaId)?.dadosVistoria,
+    );
+    const local = acharLocal(grupoDoc.vistoriaId);
     if (local) {
       atualizarVistoria(local.vistoriaId, { grupo });
       return local.vistoriaId;
