@@ -39,6 +39,9 @@ const NUMERO_TECNICO = new Map(ITENS_TECNICOS.map((item, i) => [item.id, i + 1])
 /** Número que a pessoa vê no item ("Item 6 de 179"); triagens não têm número. */
 export const numeroItem = item => NUMERO_TECNICO.get(item?.id) ?? null;
 
+/** Como chamar um item na tela: pelo número oficial, ou como triagem, que não tem número. */
+export const rotuloItem = item => (numeroItem(item) ? `Item ${numeroItem(item)}` : `Triagem${item?.subgrupo ? ` de ${item.subgrupo}` : ''}`);
+
 /**
  * Progresso de uma vistoria e posição, na lista completa, do próximo item sem resposta, triagens incluídas.
  * Devolve -1 quando não resta item técnico: uma triagem sobrando não impede ver o resultado.

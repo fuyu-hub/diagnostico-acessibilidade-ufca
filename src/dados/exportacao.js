@@ -1,6 +1,7 @@
 import { EnvelopeExportacao, Vistoria } from './esquema.js';
 import { converterLegadoParaCanonica } from './migracoes.js';
 import { VERSAO_APP } from '../utilitarios/versaoApp.js';
+import { dataLocal } from '../utilitarios/data.js';
 
 export { VERSAO_APP };
 
@@ -65,7 +66,7 @@ export function criarEnvelopeExportacao(vistorias) {
  * Gera o nome de arquivo sugerido para exportação
  */
 export function gerarNomeArquivoExportacao(vistorias) {
-  const dataStr = new Date().toISOString().split('T')[0];
+  const dataStr = dataLocal();
   const lista = Array.isArray(vistorias) ? vistorias : [vistorias];
 
   if (lista.length === 1) {

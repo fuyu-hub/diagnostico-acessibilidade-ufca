@@ -40,6 +40,8 @@ export function carimboConhecido(valor) {
  * Um N/A automático de triagem nunca substitui a resposta manual de outra pessoa.
  */
 function substitui(a, b) {
+  // Quem responde sempre conhece as próprias respostas anteriores
+  if (a.autor && a.autor === b.autor && a.atualizadaEm > carimbo(b)) return true;
   if (!a.atualizadaEm || a.base === undefined) return false;
   if (a.atualizadaEm <= carimbo(b) || a.base < carimbo(b)) return false;
   if (a.automatico && !b.automatico && a.autor !== b.autor) return false;
@@ -162,4 +164,16 @@ export function opcoesDoItem(valor) {
 /** O item tem respostas diferentes que ninguém decidiu ainda. */
 export function temDivergencia(valor) {
   return (valor?.alternativas || []).some(a => a.resposta !== valor.resposta);
+}
+
+/**
+ * Muda a observação de um item com divergência sem decidi-la: o texto vale para a resposta que
+ * esta pessoa já tinha dado, e não para a que está aparecendo, que pode ser de outra.
+ */
+export function anotarNaDivergencia(anterior, nova, autor) {
+  const minha = registrosDoItem(anterior).find(r => r.autor === autor);
+  const anotada = { ...nova, ...(minha ? { resposta: minha.resposta } : {}) };
+  // O carimbo passa de tudo o que já se conhecia, mas sem `base`: não substitui a dos outros
+  const { base: _base, ...registro } = carimbarResposta(anotada, anterior, autor);
+  return { ...mesclarItem([anterior, registro]), ...camposFotos(listarFotos(nova)) };
 }

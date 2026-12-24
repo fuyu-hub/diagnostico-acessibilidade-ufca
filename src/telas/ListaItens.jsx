@@ -28,6 +28,15 @@ function iconeResposta(valor) {
   return <IconCircle size={22} color="var(--border-strong)" />;
 }
 
+/** Separa itens e triagens, para bater com a contagem das outras telas. */
+function resumoSecaoConcluida(itens) {
+  const tecnicos = itens.filter(i => i.tipo === 'tecnico').length;
+  const triagens = itens.length - tecnicos;
+  const partes = [`${tecnicos} ${tecnicos === 1 ? 'item respondido' : 'itens respondidos'}`];
+  if (triagens > 0) partes.push(`${triagens} ${triagens === 1 ? 'pergunta' : 'perguntas'} de triagem`);
+  return `${partes.join(' e ')}.`;
+}
+
 export default function ListaItens() {
   const { id } = useParams();
   const { navegar } = useNavegacao();
@@ -283,7 +292,7 @@ export default function ListaItens() {
                     Seção {secaoAberta} concluída!
                   </p>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    Todos os {itensDaSecao.length} itens desta seção foram avaliados.
+                    {resumoSecaoConcluida(itensDaSecao)}
                   </p>
                 </div>
               </div>

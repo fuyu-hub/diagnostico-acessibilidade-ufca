@@ -8,6 +8,7 @@ import styles from './ModalExcluirVistoria.module.css';
 export default function ModalExcluirVistoria({
   aberto,
   nomeVistoria = '',
+  grupo = null,
   onExportar,
   onConfirmar,
   onCancelar,
@@ -74,6 +75,14 @@ export default function ModalExcluirVistoria({
           <p className={styles.mensagem}>
             Esta ação é <strong>definitiva e irreversível</strong>. Todo o histórico, respostas e fotos serão apagados permanentemente.
           </p>
+
+          {grupo && (
+            <p className={styles.mensagem}>
+              {grupo.papel === 'participante'
+                ? 'Você sai do grupo neste aparelho. As respostas que já chegaram ao grupo continuam lá, e as que ainda não foram enviadas se perdem. Para voltar, use o mesmo link.'
+                : 'O grupo continua para as outras pessoas, mas só você pode fechá-lo e decidir divergências. Para voltar a ele, guarde o link antes de excluir.'}
+            </p>
+          )}
 
           {/* Sugestão de exportação preventiva */}
           {onExportar && (

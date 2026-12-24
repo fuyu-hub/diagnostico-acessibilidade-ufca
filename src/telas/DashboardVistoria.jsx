@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
   IconMapPin, IconCalendar, IconUserPlus, IconTrash,
   IconArrowRight, IconListCheck, IconFileTypePdf, IconTable,
   IconDeviceFloppy, IconCheck, IconChartBar,
-  IconClock, IconDownload, IconPhoto, IconCloudCheck, IconCloudUpload
+  IconClock, IconDownload, IconPhoto, IconCloudCheck, IconCloudUpload, IconAlertTriangle
 } from '@tabler/icons-react';
 import { estadoEnvio } from '../dados/coleta.js';
 import { nuvemDisponivel } from '../dados/nuvem.js';
@@ -18,6 +18,8 @@ import SeletorNivel, { OPCOES_REDE, OPCOES_NIVEL_ENSINO } from '../componentes/S
 import ModalExcluirVistoria from '../componentes/ModalExcluirVistoria';
 import ModalGaleriaVistoria from '../componentes/ModalGaleriaVistoria';
 import AbaGrupo from '../componentes/AbaGrupo';
+import { listarDivergencias } from '../dados/mescla';
+import { fotosFaltando } from '../dados/sincronizacao';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './DashboardVistoria.module.css';
 
@@ -68,7 +70,7 @@ function ConteudoVistoria({ id, vistoria }) {
   const { navegar } = useNavegacao();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const { atualizarVistoria, removerVistoria, exportarVistoria, responderItem, enviosPesquisa } = useVistoria();
+  const { atualizarVistoria, removerVistoria, exportarVistoria, responderItem, enviosPesquisa, estadoGrupos } = useVistoria();
   const envio = nuvemDisponivel() ? estadoEnvio(vistoria, enviosPesquisa) : null;
   const { mostrarToast, mostrarConfirmacao } = useNotificacao();
 
@@ -118,7 +120,7 @@ function ConteudoVistoria({ id, vistoria }) {
     navegar('/');
   }
 
-  const [form, setForm] = useState({
+  const fichaAtual = {
     nome: vistoria?.nome || '',
     endereco: vistoria?.endereco || '',
     bairro: vistoria?.bairro || '',
@@ -140,18 +142,14 @@ function ConteudoVistoria({ id, vistoria }) {
     horarioInicio: vistoria?.horarioInicio || '',
     horarioTermino: vistoria?.horarioTermino || '',
     avaliadores: vistoria?.avaliadores?.length ? vistoria.avaliadores : [''],
-  });
+  };
+  // Só existe rascunho depois da primeira tecla; até lá, a ficha acompanha a vistoria ao vivo
+  const [rascunhoFicha, setRascunhoFicha] = useState(null);
+  const soLeitura = vistoria.grupo?.papel === 'participante';
+  const form = (!soLeitura && rascunhoFicha) || fichaAtual;
+  const setForm = mudar => setRascunhoFicha(anterior => mudar(anterior || fichaAtual));
 
   const [salvoFeedback, setSalvoFeedback] = useState(false);
-
-  useEffect(() => {
-    if (vistoria && !vistoria.horarioInicio) {
-      const now = new Date();
-      const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      atualizarVistoria(id, { horarioInicio: hm });
-      setForm(prev => ({ ...prev, horarioInicio: hm }));
-    }
-  }, [vistoria, id, atualizarVistoria]);
 
   // Estatísticas de preenchimento e contagens
   const total = ITENS_TECNICOS.length;
@@ -166,6 +164,8 @@ function ConteudoVistoria({ id, vistoria }) {
   const primeiroPendenteIdx = resumoProgresso(respostas).proximoIndice;
   const temPendente = primeiroPendenteIdx !== -1;
   const ativa = Object.keys(respostas).length > 0;
+
+  const divergencias = listarDivergencias(vistoria.dadosVistoria);
 
   // Só seções com não conformidade, da pior para a melhor (no máximo 3)
   const secoesCriticas = SECOES
@@ -216,6 +216,7 @@ function ConteudoVistoria({ id, vistoria }) {
       cidade: form.cidade.trim(),
       avaliadores: form.avaliadores.filter(a => a.trim() !== ''),
     });
+    setRascunhoFicha(null);
 
     setSalvoFeedback(true);
     setTimeout(() => setSalvoFeedback(false), 3000);
@@ -231,8 +232,27 @@ function ConteudoVistoria({ id, vistoria }) {
     }
   }
 
+  /** O relatório usa a resposta mais recente e só as fotos deste aparelho: avisa antes. */
+  async function confirmarRelatorio() {
+    const divergencias = listarDivergencias(vistoria.dadosVistoria).length;
+    const fotos = vistoria.grupo
+      ? fotosFaltando(vistoria.dadosVistoria, estadoGrupos?.[vistoria.vistoriaId]?.participantes).length
+      : 0;
+    if (!divergencias && !fotos) return true;
+    const avisos = [
+      divergencias > 0 && `${divergencias === 1 ? '1 item tem respostas diferentes' : `${divergencias} itens têm respostas diferentes`}, e o relatório usa a mais recente`,
+      fotos > 0 && `${fotos === 1 ? '1 item tem fotos' : `${fotos} itens têm fotos`} só em outro aparelho, que não entram no relatório`,
+    ].filter(Boolean);
+    return mostrarConfirmacao({
+      titulo: 'Gerar o relatório assim?',
+      mensagem: `${avisos.join('. ')}.`,
+      textoConfirmar: 'Gerar assim mesmo',
+      textoCancelar: 'Resolver antes',
+    });
+  }
+
   async function baixarPdf() {
-    if (gerandoPdf) return;
+    if (gerandoPdf || !(await confirmarRelatorio())) return;
     setGerandoPdf(true);
     try {
       mostrarToast('Gerando o relatório em PDF…', 'info', 3000);
@@ -248,7 +268,7 @@ function ConteudoVistoria({ id, vistoria }) {
   }
 
   async function baixarPlanilha() {
-    if (gerandoPlanilha) return;
+    if (gerandoPlanilha || !(await confirmarRelatorio())) return;
     setGerandoPlanilha(true);
     try {
       mostrarToast('Gerando a planilha…', 'info', 3000);
@@ -306,7 +326,9 @@ function ConteudoVistoria({ id, vistoria }) {
                 <p className={styles.metaItem} role="status">
                   {envio.estado === 'enviada' ? <IconCloudCheck size={15} aria-hidden="true" /> : <IconCloudUpload size={15} aria-hidden="true" />}
                   <span>
-                    {envio.estado === 'enviada'
+                    {envio.estado === 'recusada'
+                      ? 'O servidor não aceitou o envio para a pesquisa. O app tenta de novo mais tarde.'
+                      : envio.estado === 'enviada'
                       ? `Enviada para a pesquisa em ${new Date(envio.enviadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`
                       : 'Envio para a pesquisa pendente: segue sozinho quando houver internet'}
                   </span>
@@ -417,6 +439,13 @@ function ConteudoVistoria({ id, vistoria }) {
           </section>
           )}
 
+          {aba === 'resumo' && divergencias.length > 0 && (
+            <button type="button" className="btn-nav" onClick={() => navegar(`/checklist/${id}/divergencias`)}>
+              <IconAlertTriangle size={20} aria-hidden="true" />
+              {divergencias.length === 1 ? '1 item com respostas diferentes' : `${divergencias.length} itens com respostas diferentes`}
+            </button>
+          )}
+
           {aba === 'resumo' && secoesCriticas.length > 0 && (
             <section className={styles.cardDashboard} aria-labelledby="titulo-criticas">
               <h3 id="titulo-criticas" className={styles.secaoTitulo}>Seções que mais precisam de atenção</h3>
@@ -443,11 +472,14 @@ function ConteudoVistoria({ id, vistoria }) {
             <div>
               <h3 className={styles.secaoTitulo}>Ficha da Instituição</h3>
               <p className={styles.secaoSubtitulo}>
-                Atualize as informações cadastrais e estruturais da escola/edificação e a equipe técnica da vistoria.
+                {soLeitura
+                  ? 'Quem compartilhou a vistoria preenche a ficha. As mudanças aparecem aqui sozinhas.'
+                  : 'Atualize as informações cadastrais e estruturais da escola/edificação e a equipe técnica da vistoria.'}
               </p>
             </div>
 
             <form onSubmit={handleSalvar}>
+              <fieldset disabled={soLeitura} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
               <div style={{ marginBottom: 16 }}>
                 <label className="label-secao" htmlFor="ficha-1">Nome da escola / instituição *</label>
                 <input
@@ -653,13 +685,15 @@ function ConteudoVistoria({ id, vistoria }) {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-                <button
-                  type="submit"
-                  className={`btn-nav primario ${styles.btnSalvarParametros}`}
-                  disabled={!form.nome.trim()}
-                >
-                  <IconDeviceFloppy size={18} /> Salvar Dados Cadastrais
-                </button>
+                {!soLeitura && (
+                  <button
+                    type="submit"
+                    className={`btn-nav primario ${styles.btnSalvarParametros}`}
+                    disabled={!form.nome.trim()}
+                  >
+                    <IconDeviceFloppy size={18} /> Salvar Dados Cadastrais
+                  </button>
+                )}
 
                 {salvoFeedback && (
                   <span style={{ color: 'var(--text-success)', fontSize: '0.88rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, paddingLeft: 4 }}>
@@ -667,6 +701,7 @@ function ConteudoVistoria({ id, vistoria }) {
                   </span>
                 )}
               </div>
+              </fieldset>
             </form>
           </section>
           )}
@@ -775,6 +810,7 @@ function ConteudoVistoria({ id, vistoria }) {
       <ModalExcluirVistoria
         aberto={modalExcluirAberto}
         nomeVistoria={vistoria.nome}
+        grupo={vistoria.grupo}
         onExportar={() => exportarVistoria(vistoria.id)}
         onConfirmar={handleConfirmarExclusao}
         onCancelar={() => setModalExcluirAberto(false)}

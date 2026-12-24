@@ -7,7 +7,7 @@ import {
 } from '@tabler/icons-react';
 import { listarDivergencias } from '../dados/mescla';
 import { fotosFaltando } from '../dados/sincronizacao';
-import { ITENS_TECNICOS, TODOS_ITENS } from '../dados/checklist';
+import { ITENS_TECNICOS, TODOS_ITENS, rotuloItem } from '../dados/checklist';
 import { useNavegacao } from '../utilitarios/navegacao';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
@@ -25,8 +25,13 @@ function tempoRelativo(iso) {
   return new Date(iso).toLocaleDateString('pt-BR');
 }
 
-function Estado({ estado }) {
+function Estado({ estado, fechado }) {
   if (!estado) return <p className={styles.estado}><IconRefresh size={18} aria-hidden="true" /> Conectando ao grupo…</p>;
+  if (fechado) {
+    return estado.retidas > 0
+      ? <p className={`${styles.estado} ${styles.alerta}`}><IconLock size={18} aria-hidden="true" /> Grupo fechado. {estado.retidas === 1 ? '1 resposta sua está' : `${estado.retidas} respostas suas estão`} só neste aparelho e {estado.retidas === 1 ? 'segue' : 'seguem'} se o grupo for reaberto.</p>
+      : <p className={styles.estado}><IconLock size={18} aria-hidden="true" /> Grupo fechado. O que mudar agora fica só neste aparelho.</p>;
+  }
   if (estado.erro) {
     return <p className={`${styles.estado} ${styles.alerta}`}><IconAlertTriangle size={18} aria-hidden="true" /> Não foi possível sincronizar agora. Suas respostas estão salvas neste aparelho.</p>;
   }
@@ -151,14 +156,15 @@ export default function AbaGrupo({ vistoria }) {
 
   const estado = estadoGrupos?.[vistoria.vistoriaId];
   const link = linkDoGrupo(vistoria.grupo.codigo);
-  const concluida = estado?.status === 'concluida';
+  const concluida = estado?.status ? estado.status === 'concluida' : Boolean(vistoria.grupo.fechado);
   const participantes = estado?.participantes || [];
   const divergencias = listarDivergencias(vistoria.dadosVistoria);
   const faltando = fotosFaltando(vistoria.dadosVistoria, participantes);
   const semResposta = ITENS_TECNICOS.filter(i => !vistoria.respostas?.[i.id]?.valor).length;
   const atrasados = participantes.filter(p => !p.voce && (!p.ultimaSincronizacao
     || Date.now() - Date.parse(p.ultimaSincronizacao) > 15 * 60000));
-  const numeroItem = id => TODOS_ITENS.findIndex(i => String(i.id) === String(id)) + 1;
+  const nomeItem = id => rotuloItem(TODOS_ITENS.find(i => String(i.id) === String(id)));
+  const souResponsavel = vistoria.grupo.papel === 'responsavel';
 
   async function enviarFotos() {
     try {
@@ -199,21 +205,20 @@ export default function AbaGrupo({ vistoria }) {
       faltando.length > 0 && `fotos de ${faltando.length} item(ns) ainda em outro aparelho`,
     ].filter(Boolean);
     const ok = await mostrarConfirmacao({
-      titulo: 'Concluir a vistoria do grupo?',
+      titulo: 'Fechar o grupo?',
       mensagem: (pendencias.length ? `Ainda há: ${pendencias.join('; ')}. ` : '')
-        + 'Depois de concluir, o grupo fecha: ninguém mais envia respostas. Você pode reabrir depois.',
-      textoConfirmar: 'Concluir e fechar',
+        + 'Com o grupo fechado, ninguém mais envia respostas. Você pode reabrir depois.',
+      textoConfirmar: 'Fechar o grupo',
       textoCancelar: 'Voltar',
-      perigo: pendencias.length > 0,
     });
     if (!ok) return;
     setOcupado(true);
     try {
       await sincronizarGrupo(vistoria.vistoriaId).catch(() => {});
       await mudarStatusDoGrupo(vistoria.vistoriaId, 'concluida');
-      mostrarToast('Vistoria do grupo concluída', 'sucesso');
+      mostrarToast('Grupo fechado', 'sucesso');
     } catch (err) {
-      mostrarToast(err.message || 'Não foi possível concluir agora.', 'erro');
+      mostrarToast(err.message || 'Não foi possível fechar agora.', 'erro');
     } finally {
       setOcupado(false);
     }
@@ -268,21 +273,16 @@ export default function AbaGrupo({ vistoria }) {
   return (
     <section className={styles.cartao} aria-labelledby="grupo-titulo">
       <h3 id="grupo-titulo" className={styles.titulo}><IconUsersGroup size={22} aria-hidden="true" /> Vistoria em grupo</h3>
-      <div role="status" aria-live="polite"><Estado estado={estado} /></div>
-      <button type="button" className="btn-nav" onClick={sincronizar} disabled={ocupado}>
-        <IconRefresh size={20} aria-hidden="true" /> {ocupado ? 'Sincronizando…' : 'Sincronizar agora'}
-      </button>
-
-      {concluida && (
-        <p className={`${styles.estado} ${styles.alerta}`}>
-          <IconLock size={18} aria-hidden="true" />
-          Vistoria concluída por quem compartilhou. O grupo está fechado: o que mudar agora fica só neste aparelho.
-        </p>
+      <div role="status" aria-live="polite"><Estado estado={estado} fechado={concluida} /></div>
+      {!concluida && (
+        <button type="button" className="btn-nav" onClick={sincronizar} disabled={ocupado}>
+          <IconRefresh size={20} aria-hidden="true" /> {ocupado ? 'Sincronizando…' : 'Sincronizar agora'}
+        </button>
       )}
       {divergencias.length > 0 && (
         <button type="button" className="btn-nav" onClick={() => navegar(`/checklist/${vistoria.id}/divergencias`)}>
           <IconAlertTriangle size={20} aria-hidden="true" />
-          {divergencias.length === 1 ? '1 divergência para decidir' : `${divergencias.length} divergências para decidir`}
+          {divergencias.length === 1 ? '1 divergência' : `${divergencias.length} divergências`} {souResponsavel ? 'para decidir' : 'em aberto'}
         </button>
       )}
 
@@ -296,6 +296,7 @@ export default function AbaGrupo({ vistoria }) {
         ))}
       </ul>
 
+      {!concluida && (<>
       <h4 className={styles.subtitulo}>Convidar pessoas</h4>
       <QrDoLink link={link} />
       <label htmlFor="grupo-link" className={styles.rotulo}>Link da vistoria</label>
@@ -304,9 +305,10 @@ export default function AbaGrupo({ vistoria }) {
         <button type="button" className="btn-nav" onClick={convidar}><IconShare size={20} aria-hidden="true" /> Compartilhar link</button>
         <button type="button" className="btn-nav" onClick={copiar}><IconCopy size={20} aria-hidden="true" /> Copiar</button>
       </div>
+      </>)}
       <p className={styles.nota}>
-        Você está como {vistoria.grupo.nome}{vistoria.grupo.papel === 'responsavel' ? ', responsável pela vistoria' : ''}.
-        Quem tem o link pode ver e editar.
+        Você está como {vistoria.grupo.nome}{vistoria.grupo.papel === 'responsavel' ? ', responsável pela vistoria' : ''}.{' '}
+        {concluida ? 'Com o grupo fechado, o link não aceita mais ninguém.' : 'Quem tem o link pode ver e editar.'}
       </p>
 
       <h4 className={styles.subtitulo}>Fotos</h4>
@@ -317,7 +319,7 @@ export default function AbaGrupo({ vistoria }) {
       {faltando.length > 0 ? (
         <p className={`${styles.estado} ${styles.alerta}`}>
           <IconAlertTriangle size={18} aria-hidden="true" />
-          Fotos ainda em outro aparelho: {faltando.slice(0, 6).map(f => `item ${numeroItem(f.itemId)} (${f.nomes.join(', ')})`).join('; ')}
+          Fotos ainda em outro aparelho: {faltando.slice(0, 6).map(f => `${nomeItem(f.itemId)} (${f.nomes.join(', ')})`).join('; ')}
           {faltando.length > 6 ? ` e mais ${faltando.length - 6}` : ''}.
         </p>
       ) : participantes.length > 1 && (
@@ -329,9 +331,9 @@ export default function AbaGrupo({ vistoria }) {
       </div>
       <input ref={arquivoFotosRef} type="file" accept=".json,application/json" hidden onChange={receberFotos} aria-hidden="true" tabIndex={-1} />
 
-      {vistoria.grupo.papel === 'responsavel' && (
+      {souResponsavel && (
         <>
-          <h4 className={styles.subtitulo}>Concluir</h4>
+          <h4 className={styles.subtitulo}>Fechar o grupo</h4>
           {concluida ? (
             <button type="button" className="btn-nav" onClick={reabrir} disabled={ocupado}>
               <IconLockOpen size={20} aria-hidden="true" /> Reabrir o grupo
@@ -345,9 +347,9 @@ export default function AbaGrupo({ vistoria }) {
                 <li className={styles.participante}><span>Itens com fotos em outro aparelho</span><span className={styles.quando}>{faltando.length}</span></li>
               </ul>
               <button type="button" className="btn-nav primario" onClick={concluir} disabled={ocupado}>
-                <IconLock size={20} aria-hidden="true" /> Concluir e fechar o grupo
+                <IconLock size={20} aria-hidden="true" /> Fechar o grupo
               </button>
-              <p className={styles.nota}>Ao concluir, ninguém mais envia respostas. Você gera o PDF e o Excel com tudo o que chegou.</p>
+              <p className={styles.nota}>Com o grupo fechado, ninguém mais envia respostas, e você gera o PDF e o Excel com tudo o que chegou. A vistoria fica concluída quando todos os itens têm resposta.</p>
             </>
           )}
         </>

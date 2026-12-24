@@ -75,7 +75,7 @@ export default function CartaoVistoria({ vistoria, semContinuar = false }) {
           <h3 className={styles.nome}>{vistoria.nome}</h3>
           <p className={styles.detalhe}>
             <IconMapPin size={14} /> {vistoria.cidade} · {vistoria.data ? vistoria.data.split('-').reverse().join('/') : ''}
-            {vistoria.grupo && <>{' '}<span className={`tag em-andamento ${styles.selo}`}>Em grupo</span></>}
+            {vistoria.grupo && <>{' '}<span className={`tag ${vistoria.grupo.fechado ? 'salva' : 'em-andamento'} ${styles.selo}`}>{vistoria.grupo.fechado ? 'Grupo fechado' : 'Em grupo'}</span></>}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -149,6 +149,7 @@ export default function CartaoVistoria({ vistoria, semContinuar = false }) {
       <ModalExcluirVistoria
         aberto={modalAberto}
         nomeVistoria={vistoria.nome}
+        grupo={vistoria.grupo}
         onExportar={() => exportarVistoria(vistoria.id)}
         onConfirmar={handleConfirmarExclusao}
         onCancelar={() => setModalAberto(false)}

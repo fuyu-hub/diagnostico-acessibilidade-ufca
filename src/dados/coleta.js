@@ -69,6 +69,19 @@ function registrarEnvio(vistoriaId, edicao, agora = new Date().toISOString()) {
   return envios;
 }
 
+// Uma recusa pode se resolver no servidor (regras publicadas depois do app): tenta de novo a cada hora
+const ESPERA_APOS_RECUSA = 60 * 60 * 1000;
+const recusaVencida = envio => Boolean(envio?.recusada && Date.now() - Date.parse(envio.enviadaEm) > ESPERA_APOS_RECUSA);
+
+function registrarRecusa(vistoriaId, edicao) {
+  const envios = { ...lerEnvios(), [vistoriaId]: { edicao, enviadaEm: new Date().toISOString(), recusada: true } };
+  try {
+    localStorage.setItem(CHAVE_ENVIOS, JSON.stringify(envios));
+  } catch (err) {
+    console.warn('Não foi possível registrar a recusa do envio:', err);
+  }
+}
+
 // Em grupo, só quem compartilhou envia: a mesma vistoria não chega várias vezes
 const enviaPorEsteAparelho = v => !v?.grupo || v.grupo.papel === 'responsavel';
 
@@ -77,13 +90,15 @@ export function precisaEnviar(vistoria, envios = lerEnvios()) {
   return vistoria?.status === 'concluida'
     && enviaPorEsteAparelho(vistoria)
     && podeEnviarParaPesquisa(vistoria)
-    && envios[vistoria.vistoriaId]?.edicao !== vistoria.dataUltimaEdicao;
+    && (envios[vistoria.vistoriaId]?.edicao !== vistoria.dataUltimaEdicao
+      || recusaVencida(envios[vistoria.vistoriaId]));
 }
 
-/** Estado do envio para mostrar na tela: 'enviada', 'pendente' ou `null` (não se aplica). */
+/** Estado do envio para mostrar na tela: 'enviada', 'recusada', 'pendente' ou `null` (não se aplica). */
 export function estadoEnvio(vistoria, envios = lerEnvios()) {
   if (vistoria?.status !== 'concluida' || !enviaPorEsteAparelho(vistoria) || !podeEnviarParaPesquisa(vistoria)) return null;
   const envio = envios[vistoria.vistoriaId];
+  if (envio?.recusada && envio.edicao === vistoria.dataUltimaEdicao) return { estado: 'recusada' };
   return envio?.edicao === vistoria.dataUltimaEdicao
     ? { estado: 'enviada', enviadaEm: envio.enviadaEm }
     : { estado: 'pendente' };
@@ -114,11 +129,11 @@ export async function enviarPendentes(vistorias, conectar) {
       });
       registrarEnvio(chave, vistoria.dataUltimaEdicao);
     } catch (err) {
-      // Recusa das regras não se resolve tentando de novo (ex.: o envio original veio de
-      // outra identificação deste aparelho). Registra para não insistir.
+      // Recusa das regras não se resolve insistindo na hora: a tela mostra que não foi aceita
+      // e o app tenta de novo mais tarde. Nunca conta como enviada.
       if (err?.code === 'permission-denied') {
         console.warn('Envio à pesquisa recusado pelo servidor:', chave, err);
-        registrarEnvio(chave, vistoria.dataUltimaEdicao);
+        registrarRecusa(chave, vistoria.dataUltimaEdicao);
       } else {
         console.warn('Envio à pesquisa adiado:', chave, err);
       }

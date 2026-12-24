@@ -64,7 +64,7 @@ export default function EntrarGrupo() {
           {!grupo && !erroGrupo && <p className={styles.texto}>Abrindo a vistoria…</p>}
 
           {grupo && grupo.status !== 'aberta' && (
-            <p className={styles.erro} role="alert">Esta vistoria já foi concluída por quem a compartilhou.</p>
+            <p className={styles.erro} role="alert">Quem compartilhou fechou este grupo. Para entrar, peça para reabrir.</p>
           )}
 
           {grupo && grupo.status === 'aberta' && (
