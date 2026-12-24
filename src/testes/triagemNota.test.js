@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { classificarNota, FAIXAS_INDICE } from '../dados/classificacao.js';
-import { dependentesEmCascata, dependentesParaLimpar, ITENS_POR_ID, TODOS_ITENS } from '../dados/checklist.js';
+import { CHECKLIST_PADRAO } from '../dados/checklist.js';
 import { Vistoria } from '../dados/esquema.js';
 import { converterLegadoParaCanonica, extrairMarcaTriagem } from '../dados/migracoes.js';
+
+const { dependentesEmCascata, dependentesParaLimpar, ITENS_POR_ID, TODOS_ITENS } = CHECKLIST_PADRAO;
 
 describe('Classificação da nota', () => {
   it('1. Nota arredondada para o limite de uma faixa recebe o rótulo dessa faixa', () => {

@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { ITENS_TECNICOS } from '../src/dados/checklist';
+import { CHECKLIST_PADRAO } from '../src/dados/checklist';
 import { coletaParaCsv } from '../src/dados/coletaCsv';
 import { baixar, dataBr, filtrar, hoje, indiceDe, localDe, texto } from './formato';
+
+const { ITENS_TECNICOS } = CHECKLIST_PADRAO;
 
 export default function Coleta({ registros, aviso, onAbrir }) {
   const [busca, setBusca] = useState('');

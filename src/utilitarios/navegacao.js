@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { TODOS_ITENS } from '../dados/checklist';
+import { CHECKLIST_PADRAO, checklistDaVistoria } from '../dados/checklist.js';
+import { useVistoria } from '../contexto/VistoriaContext';
 
 /**
  * Regra única de navegação: voltar leva à tela anterior de verdade, na seta do app e no
@@ -23,7 +24,7 @@ import { TODOS_ITENS } from '../dados/checklist';
  *                               ─ Divergências
  *                               ─ Seções ─ Seção ─ Item
  */
-export function cadeiaDaRota(caminho, origem = '') {
+export function cadeiaDaRota(caminho, origem = '', checklist = CHECKLIST_PADRAO) {
   const [pathname, busca = ''] = caminho.split('?');
   if (pathname === '/') return ['/'];
   if (pathname === '/sobre') return origem === '/ajustes' ? ['/', '/ajustes', '/sobre'] : ['/', '/sobre'];
@@ -32,10 +33,10 @@ export function cadeiaDaRota(caminho, origem = '') {
   const painel = pathname.match(/^\/vistoria\/([^/]+)$/);
   if (painel) return ['/', pathname];
 
-  const checklist = pathname.match(/^\/checklist\/([^/]+)\/(.+)$/);
-  if (!checklist) return ['/', pathname];
+  const rota = pathname.match(/^\/checklist\/([^/]+)\/(.+)$/);
+  if (!rota) return ['/', pathname];
 
-  const [, id, resto] = checklist;
+  const [, id, resto] = rota;
   const base = ['/', `/vistoria/${id}`];
   const secoes = `/checklist/${id}/itens`;
   if (resto === 'resultado' || resto === 'divergencias') return [...base, pathname];
@@ -45,7 +46,7 @@ export function cadeiaDaRota(caminho, origem = '') {
   }
   const item = resto.match(/^item\/(\d+)$/);
   if (!item) return ['/', pathname];
-  const secaoDoItem = TODOS_ITENS[Number(item[1]) - 1]?.secaoId;
+  const secaoDoItem = checklist.TODOS_ITENS[Number(item[1]) - 1]?.secaoId;
   return [...base, secoes, ...(secaoDoItem ? [`${secoes}?secao=${secaoDoItem}`] : []), pathname];
 }
 
@@ -112,6 +113,13 @@ export const nivelNoHistorico = () => window.history.state?.usr?.nivel ?? 0;
 
 const ITEM = /^\/checklist\/([^/]+)\/item\//;
 
+/** Checklist da vistoria da rota: a seção de um item depende da versão. */
+function useChecklistDaRota(pathname) {
+  const { getVistoria } = useVistoria();
+  const id = pathname.match(ITEM)?.[1];
+  return checklistDaVistoria(id ? getVistoria(id) : null);
+}
+
 /**
  * Link aberto direto (ou app aberto numa tela interna): sem tela anterior, o histórico
  * é montado com os níveis acima dela, para voltar subir um nível em vez de sair do app.
@@ -120,13 +128,17 @@ const ITEM = /^\/checklist\/([^/]+)\/item\//;
 export function useHistoricoInicial() {
   const navigate = useNavigate();
   const { pathname, search, state } = useLocation();
+  const { carregando } = useVistoria();
+  const checklist = useChecklistDaRota(pathname);
   const feito = useRef(false);
+  // Num item, a seção só é conhecida depois de carregar a vistoria
+  const esperando = carregando && ITEM.test(pathname);
 
   useEffect(() => {
-    if (feito.current) return;
+    if (feito.current || esperando) return;
     feito.current = true;
     if (state?.nivel !== undefined || pathname.startsWith('/grupo/')) return;
-    const cadeia = cadeiaDaRota(pathname + search);
+    const cadeia = cadeiaDaRota(pathname + search, '', checklist);
     if (cadeia.length < 2) return;
     const destino = pathname + search;
     navigate(cadeia[0], { replace: true, state: { nivel: 0 } });
@@ -134,13 +146,14 @@ export function useHistoricoInicial() {
       navigate(i === cadeia.length - 2 ? destino : tela, { state: { nivel: i + 1 } });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [esperando]);
 }
 
 export function useNavegacao() {
   const navigate = useNavigate();
   const { pathname, search, state } = useLocation();
   const nivel = state?.nivel ?? 0;
+  const checklist = useChecklistDaRota(pathname);
 
   const navegar = useCallback((destino) => {
     liberarJanelas(() => {
@@ -161,13 +174,13 @@ export function useNavegacao() {
   }, [navigate, pathname, search, nivel]);
 
   const voltar = useCallback(() => {
-    const cadeia = cadeiaDaRota(pathname + search);
+    const cadeia = cadeiaDaRota(pathname + search, '', checklist);
     if (cadeia.length < 2) return;
     liberarJanelas(() => {
       if (nivel >= 1) navigate(-1);
       else navigate(cadeia[cadeia.length - 2], { replace: true, state: { nivel: 0 } });
     });
-  }, [navigate, pathname, search, nivel]);
+  }, [navigate, pathname, search, nivel, checklist]);
 
   return { navegar, voltar };
 }

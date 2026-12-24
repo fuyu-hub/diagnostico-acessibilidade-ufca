@@ -3,24 +3,8 @@
  * categorias do modelo, leitura dos dados cadastrais e classificação das respostas.
  * ========================================================================= */
 
-// Categorias exatamente como aparecem na coluna B do modelo de planilha
-export const CATEGORIAS = [
-  'Acesso Externo (Calçadas, Estacionamento e Portão/Portaria)',
-  'Circulação Horizontal Interna (Corredores e Pisos)',
-  'Circulação Vertical Interna (Escadas, Rampas e Elevadores)',
-  'Salas de Aula e Laboratórios',
-  'Auditórios e Áreas de Reunião',
-  'Refeitório',
-  'Áreas de Lazer e Esporte (Pátios e Quadras)',
-  'Sanitários e Vestiários',
-  'Áreas Administrativas (Secretaria, Sala de Professores e Atendimento)',
-  'Biblioteca',
-  'Demais Questões (Aparelhos e Saídas de Emergência)',
-];
-
-// secaoId do checklist.json -> índice em CATEGORIAS
-// (as 11 seções do app seguem a mesma ordem das categorias do modelo)
-export const CATEGORIA_POR_SECAO = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10 };
+/** Nome da categoria nos relatórios: o do modelo de planilha, ou o da seção sem o número. */
+export const categoriaDaSecao = secao => secao.categoria || secao.nome.replace(/^\d+\.\s*/, '');
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -53,37 +37,12 @@ export function classificarResposta(valor) {
   return null;
 }
 
-/**
- * Ordena os itens pelo N° da planilha e agrupa por categoria.
- * Retorna [{ chave, nome, itens: [{ item, numero }] }] na ordem em que as categorias aparecem.
- */
-export function agruparItens(itensTecnicos = [], secoes = []) {
-  const nomeSecao = Object.fromEntries(secoes.map(s => [s.id, s.nome]));
-  const ordenados = itensTecnicos
-    .map((item, idx) => ({ item, numero: item.numero ?? idx + 1 }))
-    .sort((a, b) => a.numero - b.numero);
-
-  const grupos = new Map();
-  for (const entrada of ordenados) {
-    const idxCat = CATEGORIA_POR_SECAO[entrada.item.secaoId];
-    const chave = idxCat ?? `s${entrada.item.secaoId}`;
-    if (!grupos.has(chave)) {
-      grupos.set(chave, {
-        chave,
-        nome: idxCat !== undefined ? CATEGORIAS[idxCat] : (nomeSecao[entrada.item.secaoId] || `Seção ${entrada.item.secaoId}`),
-        itens: [],
-      });
-    }
-    grupos.get(chave).itens.push(entrada);
-  }
-  return [...grupos.values()].sort((a, b) => {
-    const numA = typeof a.chave === 'number';
-    const numB = typeof b.chave === 'number';
-    if (numA && numB) return a.chave - b.chave;
-    if (numA) return -1;
-    if (numB) return 1;
-    return String(a.chave).localeCompare(String(b.chave));
-  });
+/** Itens técnicos com o N° que aparece nas telas, agrupados por seção: [{ nome, itens: [{ item, numero }] }]. */
+export function agruparItens({ SECOES, ITENS_POR_SECAO, numeroItem }) {
+  return SECOES.map(secao => ({
+    nome: categoriaDaSecao(secao),
+    itens: ITENS_POR_SECAO[secao.id].filter(i => i.tipo === 'tecnico').map(item => ({ item, numero: numeroItem(item) })),
+  })).filter(g => g.itens.length > 0);
 }
 
 export function extrairDadosInstituicao(vistoria) {

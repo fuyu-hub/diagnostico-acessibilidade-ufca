@@ -5,7 +5,9 @@ import { anotarNaDivergencia, mesclarItem, opcoesDoItem, temDivergencia } from '
 import { enviarPendentes, estadoEnvio, precisaEnviar } from '../dados/coleta.js';
 import { VERSAO_TERMO } from '../dados/consentimento.js';
 import { dataLocal } from '../utilitarios/data.js';
-import { rotuloItem, ITENS_TECNICOS, TODOS_ITENS } from '../dados/checklist.js';
+import { CHECKLIST_PADRAO } from '../dados/checklist.js';
+
+const { rotuloItem, ITENS_TECNICOS, TODOS_ITENS } = CHECKLIST_PADRAO;
 
 // Falhas achadas na auditoria de 23/12/2026 (planejamento/auditoria_ui_2026-12-23)
 beforeEach(() => {

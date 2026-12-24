@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { ITENS_TECNICOS, SECOES } from '../dados/checklist.js';
+import { checklistDaVistoria } from '../dados/checklist.js';
 import { calcularIndiceItens } from '../dados/classificacao.js';
 import { campo, formatarData, classificarResposta, agruparItens, extrairDadosInstituicao } from './vistoriaComum.js';
 import { listarFotos } from '../dados/fotos.js';
@@ -300,9 +300,10 @@ function desenharCapa(doc, vistoria, dados) {
 // ---------- Página do IAA ----------
 function desenharIaa(doc, grupos, respostas) {
   let y = tituloSecao(doc, 1, 'Índice de Avaliação de Acessibilidade (IAA)');
-  const geral = calcularIndiceItens(ITENS_TECNICOS, respostas);
+  const tecnicos = grupos.flatMap(g => g.itens.map(e => e.item));
+  const geral = calcularIndiceItens(tecnicos, respostas);
   const classif = geral.classificacao || {};
-  const total = ITENS_TECNICOS.length;
+  const total = tecnicos.length;
   const pendentes = Math.max(0, total - (geral.conf + geral.nc + geral.na));
 
   // Painel de destaque
@@ -692,7 +693,7 @@ export async function gerarRelatorioPdf(vistoria, { observacoes = 'coluna' } = {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const dados = extrairDadosInstituicao(vistoria);
   const respostas = vistoria.respostas || {};
-  const grupos = agruparItens(ITENS_TECNICOS, SECOES);
+  const grupos = agruparItens(checklistDaVistoria(vistoria));
   const itens = grupos.flatMap(g => g.itens);
 
   let nomeInst = campo(dados, 'institu', 'nome');

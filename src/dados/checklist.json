@@ -2,47 +2,58 @@
   "secoes": [
     {
       "id": 1,
-      "nome": "1. Acesso Externo"
+      "nome": "1. Acesso Externo",
+      "categoria": "Acesso Externo (Calçadas, Estacionamento e Portão/Portaria)"
     },
     {
       "id": 2,
-      "nome": "2. Circulação Horizontal Interna"
+      "nome": "2. Circulação Horizontal Interna",
+      "categoria": "Circulação Horizontal Interna (Corredores e Pisos)"
     },
     {
       "id": 3,
-      "nome": "3. Circulação Vertical Interna"
+      "nome": "3. Circulação Vertical Interna",
+      "categoria": "Circulação Vertical Interna (Escadas, Rampas e Elevadores)"
     },
     {
       "id": 4,
-      "nome": "4. Salas de Aula e Laboratórios"
+      "nome": "4. Salas de Aula e Laboratórios",
+      "categoria": "Salas de Aula e Laboratórios"
     },
     {
       "id": 5,
-      "nome": "5. Auditórios e Áreas de Reunião"
+      "nome": "5. Auditórios e Áreas de Reunião",
+      "categoria": "Auditórios e Áreas de Reunião"
     },
     {
       "id": 6,
-      "nome": "6. Refeitório e Cantina"
+      "nome": "6. Refeitório e Cantina",
+      "categoria": "Refeitório"
     },
     {
       "id": 7,
-      "nome": "7. Áreas de Lazer e Esporte"
+      "nome": "7. Áreas de Lazer e Esporte",
+      "categoria": "Áreas de Lazer e Esporte (Pátios e Quadras)"
     },
     {
       "id": 8,
-      "nome": "8. Sanitários e Vestiários"
+      "nome": "8. Sanitários e Vestiários",
+      "categoria": "Sanitários e Vestiários"
     },
     {
       "id": 9,
-      "nome": "9. Áreas Administrativas"
+      "nome": "9. Áreas Administrativas",
+      "categoria": "Áreas Administrativas (Secretaria, Sala de Professores e Atendimento)"
     },
     {
       "id": 10,
-      "nome": "10. Biblioteca"
+      "nome": "10. Biblioteca",
+      "categoria": "Biblioteca"
     },
     {
       "id": 11,
-      "nome": "11. Demais Questões"
+      "nome": "11. Demais Questões",
+      "categoria": "Demais Questões (Aparelhos e Saídas de Emergência)"
     }
   ],
   "itens": [

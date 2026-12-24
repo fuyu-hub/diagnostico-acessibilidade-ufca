@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IconMapPin, IconArrowRight, IconListCheck, IconTrash, IconShare } from '@tabler/icons-react';
 import { nuvemDisponivel } from '../dados/nuvem';
 import { useVistoria } from '../contexto/VistoriaContext';
-import { resumoProgresso } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import ModalExcluirVistoria from './ModalExcluirVistoria';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './CartaoVistoria.module.css';
@@ -12,7 +12,7 @@ export default function CartaoVistoria({ vistoria, semContinuar = false }) {
   const { navegar } = useNavegacao();
   const { removerVistoria, exportarVistoria } = useVistoria();
   const respostas = vistoria.respostas || {};
-  const { total, respondidos, pct, proximoIndice: primeiroPendenteIdx } = resumoProgresso(respostas);
+  const { total, respondidos, pct, proximoIndice: primeiroPendenteIdx } = checklistDaVistoria(vistoria).resumoProgresso(respostas);
   const ativa = Object.keys(respostas).length > 0;
   const temPendente = primeiroPendenteIdx !== -1;
 

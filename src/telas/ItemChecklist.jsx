@@ -10,10 +10,7 @@ import DivergenciaItem from '../componentes/DivergenciaItem';
 import { temDivergencia } from '../dados/mescla';
 import { useNotificacao } from '../contexto/NotificacaoContext';
 import DESCRICOES_IMAGENS from '../dados/imagens.json';
-import {
-  TODOS_ITENS, ITENS_TECNICOS, SECOES, numeroItem,
-  dependentesComDados, dependentesEmCascata, dependentesParaLimpar,
-} from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { listarFotos, ehFotoExibivel } from '../dados/fotos.js';
 import { tocarSomResposta } from '../utilitarios/som';
 import { comprimirImagem } from '../utilitarios/imagem.js';
@@ -63,6 +60,10 @@ export default function ItemChecklist() {
   const duasColunas = useDuasColunas();
 
   const vistoria = getVistoria(id);
+  const {
+    TODOS_ITENS, ITENS_TECNICOS, SECOES, numeroItem,
+    dependentesComDados, dependentesEmCascata, dependentesParaLimpar,
+  } = checklistDaVistoria(vistoria);
   const itemIdx = parseInt(n, 10) - 1;
   const item = TODOS_ITENS[itemIdx];
   const respostaAtual = vistoria?.respostas?.[item?.id];
@@ -93,7 +94,7 @@ export default function ItemChecklist() {
   const secao = SECOES.find(s => s.id === item?.secaoId);
   const dependentes = useMemo(
     () => (ehTriagem ? dependentesEmCascata(item, vistoria?.respostas) : []),
-    [ehTriagem, item, vistoria?.respostas],
+    [ehTriagem, item, vistoria?.respostas, dependentesEmCascata],
   );
 
   // Ao trocar de item: carrega observação e fotos, fecha painéis, para a leitura e põe o foco na pergunta
@@ -124,7 +125,7 @@ export default function ItemChecklist() {
       const vizinha = escolherIlustracao(TODOS_ITENS[i]?.imagem, duasColunas);
       if (vizinha) new Image().src = vizinha.src;
     });
-  }, [itemIdx, duasColunas]);
+  }, [itemIdx, duasColunas, TODOS_ITENS]);
 
   // ---------- Leitura em voz alta ----------
   const trechosLeitura = useMemo(() => {
@@ -203,7 +204,7 @@ export default function ItemChecklist() {
     vibrarSuave();
     if (posicao1 > TODOS_ITENS.length) navegar(`/checklist/${id}/resultado`);
     else navegar(`/checklist/${id}/item/${posicao1}`);
-  }, [id, navegar]);
+  }, [id, navegar, TODOS_ITENS]);
 
   function proximoItem() {
     clearTimeout(timerAvanco.current);

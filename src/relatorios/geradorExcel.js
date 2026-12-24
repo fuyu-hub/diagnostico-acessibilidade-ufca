@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
-import { ITENS_TECNICOS, SECOES } from '../dados/checklist.js';
+import { checklistDaVistoria } from '../dados/checklist.js';
 
-import { CATEGORIAS, CATEGORIA_POR_SECAO, campo, formatarData, classificarResposta, extrairDadosInstituicao } from './vistoriaComum.js';
+import { agruparItens, campo, formatarData, classificarResposta, extrairDadosInstituicao } from './vistoriaComum.js';
 import { listarFotos, ehFotoExibivel } from '../dados/fotos.js';
 
 /* =========================================================================
@@ -12,7 +12,7 @@ import { listarFotos, ehFotoExibivel } from '../dados/fotos.js';
  *  Aba 2 "Resumo IAA": indicadores calculados
  *  Aba 3 "Observações de Campo": só aparece se houver observações
  *
- *  A ordem e o N° dos itens seguem a planilha (campo `numero` do checklist.json).
+ *  A ordem, o N° e as categorias dos itens são os da versão do checklist da vistoria.
  * ========================================================================= */
 
 // ---------- Layout do modelo ----------
@@ -135,7 +135,8 @@ export async function gerarPlanilhaVistoria(vistoria) {
 
   const dados = extrairDadosInstituicao(vistoria);
   const respostas = vistoria.respostas || {};
-  const mapaSecoes = Object.fromEntries((SECOES || []).map(s => [s.id, s.nome]));
+  const grupos = agruparItens(checklistDaVistoria(vistoria));
+  const itens = grupos.flatMap(g => g.itens);
 
   // ====================== ABA 1 — QUESTIONÁRIO ======================
   const ws = workbook.addWorksheet('Questionário', {
@@ -221,35 +222,14 @@ export async function gerarPlanilhaVistoria(vistoria) {
   });
 
   // --- Itens, na ordem e com o N° da planilha ---
-  const itens = (ITENS_TECNICOS || [])
-    .map((item, idx) => ({ item, numero: item.numero ?? idx + 1 }))
-    .sort((a, b) => a.numero - b.numero);
-
   let linha = PRIMEIRA_LINHA_ITENS;
-  let categoriaAtual = null;
-  let inicioCategoria = linha;
-  const fechaCategoria = (ate) => {
-    if (categoriaAtual === null || ate < inicioCategoria) return;
-    bloco(ws, inicioCategoria, 2, ate, 2, categoriaAtual.nome, { font: fonte(), alignment: CENTRO });
-  };
 
   for (const { item, numero } of itens) {
-    const idxCat = CATEGORIA_POR_SECAO[item.secaoId];
-    const chave = idxCat ?? `s${item.secaoId}`;
-    if (!categoriaAtual || categoriaAtual.chave !== chave) {
-      fechaCategoria(linha - 1);
-      categoriaAtual = {
-        chave,
-        nome: idxCat !== undefined ? CATEGORIAS[idxCat] : (mapaSecoes[item.secaoId] || `Seção ${item.secaoId}`),
-      };
-      inicioCategoria = linha;
-    }
-
     const resp = respostas[item.id] || {};
     const resultado = classificarResposta(resp.valor);
 
     ws.getRow(linha).height = ALTURA_LINHA_ITEM;
-    // coluna B é preenchida em bloco (fechaCategoria); aqui só a borda para não haver falhas
+    // coluna B é preenchida em bloco, no fim; aqui só a borda para não haver falhas
     ws.getCell(linha, 2).border = BORDA;
     bloco(ws, linha, 3, linha, 3, numero, { font: fonte(), alignment: CENTRO });
     bloco(ws, linha, 4, linha, 4, item.pergunta, { font: fonte(), alignment: ESQUERDA });
@@ -281,7 +261,13 @@ export async function gerarPlanilhaVistoria(vistoria) {
     }
     linha++;
   }
-  fechaCategoria(linha - 1);
+
+  let inicioCategoria = PRIMEIRA_LINHA_ITENS;
+  for (const grupo of grupos) {
+    const fim = inicioCategoria + grupo.itens.length - 1;
+    bloco(ws, inicioCategoria, 2, fim, 2, grupo.nome, { font: fonte(), alignment: CENTRO });
+    inicioCategoria = fim + 1;
+  }
 
   // ====================== ABA 2 — RESUMO IAA ======================
   const wsIaa = workbook.addWorksheet('Resumo IAA');
@@ -300,8 +286,7 @@ export async function gerarPlanilhaVistoria(vistoria) {
     { width: 15 },  // K (IA)
   ];
 
-  const totalRespondidos = ITENS_TECNICOS.filter(it => respostas[it.id]?.valor).length;
-  const ehParcial = totalRespondidos < ITENS_TECNICOS.length;
+  const ehParcial = itens.some(({ item }) => !respostas[item.id]?.valor);
 
   const lcab = 2; // Linha do RESULTADO POR AMBIENTE
   bloco(wsIaa, lcab, 2, lcab, 6, 'RESULTADO POR AMBIENTE', { font: fonte({ bold: true }), alignment: CENTRO });
@@ -316,12 +301,9 @@ export async function gerarPlanilhaVistoria(vistoria) {
   let somaNaoGeral = 0;
   let somaNaGeral = 0;
 
-  CATEGORIAS.forEach((categoria, idx) => {
-    // Acha itens que pertencem a essa categoria
-    const itensCat = ITENS_TECNICOS.filter(it => CATEGORIA_POR_SECAO[it.secaoId] === idx || (idx === CATEGORIAS.length - 1 && CATEGORIA_POR_SECAO[it.secaoId] === undefined));
-    
+  grupos.forEach(({ nome: categoria, itens: itensCat }) => {
     let sim = 0, nao = 0, na = 0;
-    itensCat.forEach(it => {
+    itensCat.forEach(({ item: it }) => {
       const resp = respostas[it.id];
       const r = resp ? classificarResposta(resp.valor) : null;
       if (r === 'sim') sim++;

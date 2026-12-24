@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } from '../src/dados/checklist';
+import { CHECKLIST_PADRAO } from '../src/dados/checklist';
 import { excluirDaColeta } from './nuvem';
 import { baixar, dataBr, indiceDe, localDe, texto } from './formato';
+
+const { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } = CHECKLIST_PADRAO;
 
 const ROTULO = { conforme: 'Sim', nao_conforme: 'Não', nao_aplica: 'N/A' };
 

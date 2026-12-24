@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   IconX, IconPhoto, IconNotes
 } from '@tabler/icons-react';
-import { TODOS_ITENS, numeroItem } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { listarFotos, ehFotoExibivel } from '../dados/fotos.js';
 import { useTravaScroll } from '../utilitarios/travaScroll';
 import { useFocusTrap } from '../utilitarios/focusTrap';
@@ -43,6 +43,7 @@ export default function ModalGaleriaVistoria({
 
   if (!aberto || !vistoria) return null;
 
+  const { TODOS_ITENS, numeroItem } = checklistDaVistoria(vistoria);
   const respostas = vistoria.respostas || {};
 
   // Um registro por foto (um item pode ter várias) e um para itens só com observação.

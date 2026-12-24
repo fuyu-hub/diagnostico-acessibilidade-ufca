@@ -26,7 +26,7 @@ import {
 } from '../dados/exportacao.js';
 import { gravarLote } from '../dados/gravacao.js';
 import { resolverConflito } from '../dados/conflito.js';
-import { calcularStatusVistoria } from '../dados/checklist.js';
+import { checklistAtual, checklistDaVistoria } from '../dados/checklist.js';
 import { listarFotos, camposFotos } from '../dados/fotos.js';
 import { anotarNaDivergencia, carimbarResposta, extrairCarimbos, temDivergencia } from '../dados/mescla.js';
 import { obterAutorLocal } from '../dados/identidade.js';
@@ -389,7 +389,7 @@ export function VistoriaProvider({ children }) {
       const atualizada = {
         ...v,
         dadosVistoria: dados,
-        status: calcularStatusVistoria(dados, v.triagem),
+        status: checklistDaVistoria(v).calcularStatusVistoria(dados, v.triagem),
         revisao: (v.revisao || 0) + 1,
         dataUltimaEdicao: new Date().toISOString(),
       };
@@ -608,7 +608,7 @@ export function VistoriaProvider({ children }) {
 
     const novaCanonica = {
       vistoriaId: novoId,
-      versaoChecklist: '1.0',
+      versaoChecklist: checklistAtual().versao,
       versaoClassificacao: '1.0',
       status: 'rascunho',
       revisao: 0,
@@ -692,7 +692,7 @@ export function VistoriaProvider({ children }) {
           : v.instituicao;
 
         // Determina novo status canônico conforme §2.1 e §7.1 do Escopo 1
-        const novoStatus = calcularStatusVistoria(dadosAtuais, v.triagem);
+        const novoStatus = checklistDaVistoria(v).calcularStatusVistoria(dadosAtuais, v.triagem);
 
         const atualizada = {
           ...v,
@@ -817,7 +817,7 @@ export function VistoriaProvider({ children }) {
     const canonica = Vistoria.parse({
       vistoriaId: grupoDoc.vistoriaId,
       versaoChecklist: grupoDoc.versaoChecklist || '1.0',
-      status: calcularStatusVistoria(dadosVistoria, {}),
+      status: checklistDaVistoria(grupoDoc).calcularStatusVistoria(dadosVistoria, {}),
       dataCriacao: agora,
       dataUltimaEdicao: agora,
       consentimento: consentimentoParaNovaVistoria(),

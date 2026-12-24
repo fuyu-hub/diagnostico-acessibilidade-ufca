@@ -3,8 +3,10 @@ import { analisarArquivoImportacao, criarEnvelopeExportacao } from '../dados/exp
 import { converterLegadoParaCanonica } from '../dados/migracoes.js';
 import { resolverConflito } from '../dados/conflito.js';
 import { Vistoria } from '../dados/esquema.js';
-import { calcularStatusVistoria, TODOS_ITENS, ITENS_TECNICOS } from '../dados/checklist.js';
+import { CHECKLIST_PADRAO } from '../dados/checklist.js';
 import { calcularIndiceItens } from '../dados/classificacao.js';
+
+const { calcularStatusVistoria, TODOS_ITENS, ITENS_TECNICOS } = CHECKLIST_PADRAO;
 
 describe('Suíte de Testes — Requisitos Mínimos do Escopo 1 (§10)', () => {
 

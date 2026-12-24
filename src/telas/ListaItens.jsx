@@ -5,7 +5,7 @@ import {
   IconChevronDown, IconChevronUp, IconArrowRight, IconAlertCircle
 } from '@tabler/icons-react';
 import { useVistoria } from '../contexto/VistoriaContext';
-import { TODOS_ITENS, SECOES, ITENS_POR_SECAO, ITENS_TECNICOS, numeroItem } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { calcularIndiceItens } from '../dados/classificacao';
 import Topbar from '../componentes/Topbar';
 import { useNavegacao, lerEstadoLista, guardarEstadoLista } from '../utilitarios/navegacao';
@@ -44,6 +44,7 @@ export default function ListaItens() {
   const tipoNavegacao = useNavigationType();
   const { getVistoria, carregando } = useVistoria();
   const vistoria = getVistoria(id);
+  const { TODOS_ITENS, SECOES, ITENS_POR_SECAO, ITENS_TECNICOS, numeroItem } = checklistDaVistoria(vistoria);
 
   const secaoAberta = searchParams.get('secao') ? parseInt(searchParams.get('secao'), 10) : null;
 
