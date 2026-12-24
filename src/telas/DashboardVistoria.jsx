@@ -10,7 +10,7 @@ import { estadoEnvio } from '../dados/coleta.js';
 import { nuvemDisponivel } from '../dados/nuvem.js';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
-import { ITENS_TECNICOS, SECOES, ITENS_POR_SECAO, resumoProgresso } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { listarFotos, camposFotos } from '../dados/fotos.js';
 import { calcularIndiceItens } from '../dados/classificacao';
 import Topbar from '../componentes/Topbar';
@@ -153,6 +153,7 @@ function ConteudoVistoria({ id, vistoria }) {
   const [salvoFeedback, setSalvoFeedback] = useState(false);
 
   // Estatísticas de preenchimento e contagens
+  const { ITENS_TECNICOS, SECOES, ITENS_POR_SECAO, resumoProgresso } = checklistDaVistoria(vistoria);
   const total = ITENS_TECNICOS.length;
   const respostas = vistoria.respostas || {};
   const respostasTecnicas = ITENS_TECNICOS.filter(item => respostas[item.id]?.valor);

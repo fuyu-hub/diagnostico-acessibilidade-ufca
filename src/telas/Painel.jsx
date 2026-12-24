@@ -7,7 +7,7 @@ import CartaoVistoria from '../componentes/CartaoVistoria';
 import { nuvemDisponivel } from '../dados/nuvem';
 import ModalConflito from '../componentes/ModalConflito';
 import { lerArquivoImportacao } from '../dados/exportacao';
-import { resumoProgresso } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { useAplicativo, instalarAplicativo, reservarOfertaInstalacao } from '../utilitarios/aplicativo';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './Painel.module.css';
@@ -48,7 +48,7 @@ export default function Painel() {
     ));
   }, [vistorias, busca, filtro]);
 
-  const progressoUltima = ultimaEmAndamento ? resumoProgresso(ultimaEmAndamento.respostas) : null;
+  const progressoUltima = ultimaEmAndamento ? checklistDaVistoria(ultimaEmAndamento).resumoProgresso(ultimaEmAndamento.respostas) : null;
 
   // Oferta de instalação como notificação; não aparece por cima das boas-vindas
   useEffect(() => {

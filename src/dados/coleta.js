@@ -9,7 +9,7 @@
 // aparelho e segue sozinha depois. Aqui só se lembra qual versão de cada vistoria já foi
 // confirmada pelo servidor, para não reenviar à toa e para mostrar o estado na tela.
 
-import { ITENS_TECNICOS } from './checklist.js';
+import { checklistDaVistoria } from './checklist.js';
 import { calcularIndiceItens } from './classificacao.js';
 import { podeEnviarLocal, podeEnviarParaPesquisa, podeEnviarPredio } from './consentimento.js';
 import { VERSAO_APP } from '../utilitarios/versaoApp.js';
@@ -39,7 +39,7 @@ export function montarCopiaPesquisa(vistoria) {
   }
 
   const paraCalculo = Object.fromEntries(Object.entries(respostas).map(([id, r]) => [id, { valor: VALOR_TELA[r] }]));
-  const indice = calcularIndiceItens(ITENS_TECNICOS, paraCalculo);
+  const indice = calcularIndiceItens(checklistDaVistoria(vistoria).ITENS_TECNICOS, paraCalculo);
 
   return {
     versaoTermo: vistoria.consentimento?.versaoTermo,

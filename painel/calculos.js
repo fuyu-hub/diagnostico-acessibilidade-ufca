@@ -1,9 +1,11 @@
 // Cálculos da análise geral. Funções puras, testadas em src/testes/analise.test.js.
 // A média do IAA é a média das notas das vistorias: cada vistoria pesa igual, tenha quantos itens tiver.
-import { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } from '../src/dados/checklist.js';
+import { CHECKLIST_PADRAO } from '../src/dados/checklist.js';
 import { classificarNota } from '../src/dados/classificacao.js';
 import { celula } from '../src/dados/coletaCsv.js';
 import { indiceDe, normalizar, texto } from './formato.js';
+
+const { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } = CHECKLIST_PADRAO;
 
 export const MINIMO_CONFIAVEL = 5;
 export const DIMENSOES = { cidade: 'Cidade', rede: 'Rede', nivel: 'Nível de ensino' };

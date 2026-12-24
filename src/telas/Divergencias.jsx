@@ -4,7 +4,7 @@ import Topbar from '../componentes/Topbar';
 import DivergenciaItem from '../componentes/DivergenciaItem';
 import { temDivergencia } from '../dados/mescla';
 import { useVistoria } from '../contexto/VistoriaContext';
-import { TODOS_ITENS, rotuloItem } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from '../componentes/AbaGrupo.module.css';
 
@@ -24,6 +24,7 @@ export default function Divergencias() {
     );
   }
 
+  const { TODOS_ITENS, rotuloItem } = checklistDaVistoria(vistoria);
   const itens = TODOS_ITENS
     .map((item, indice) => ({ item, indice }))
     .filter(({ item }) => temDivergencia(vistoria.dadosVistoria?.[item.id]));

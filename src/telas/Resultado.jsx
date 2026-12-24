@@ -5,7 +5,7 @@ import {
   IconDashboard, IconAlertTriangle, IconAlertCircle
 } from '@tabler/icons-react';
 import { useVistoria } from '../contexto/VistoriaContext';
-import { SECOES, ITENS_POR_SECAO, ITENS_TECNICOS } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { calcularIndiceItens, FAIXAS_INDICE } from '../dados/classificacao';
 import Topbar from '../componentes/Topbar';
 import { useNavegacao } from '../utilitarios/navegacao';
@@ -16,6 +16,7 @@ export default function Resultado() {
   const { navegar } = useNavegacao();
   const { getVistoria, atualizarVistoria, carregando } = useVistoria();
   const vistoria = getVistoria(id);
+  const { SECOES, ITENS_POR_SECAO, ITENS_TECNICOS } = checklistDaVistoria(vistoria);
 
   const respostas = vistoria?.respostas || {};
 

@@ -7,7 +7,7 @@ import {
 } from '@tabler/icons-react';
 import { listarDivergencias } from '../dados/mescla';
 import { contarPorPessoa, fotosFaltando, linkDoGrupo } from '../dados/sincronizacao';
-import { ITENS_TECNICOS, TODOS_ITENS, resumoProgresso, rotuloItem } from '../dados/checklist';
+import { checklistDaVistoria } from '../dados/checklist';
 import { useNavegacao } from '../utilitarios/navegacao';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
@@ -199,6 +199,7 @@ export default function AbaGrupo({ vistoria, aoTrocarAba }) {
   const participantes = (estado?.participantes || []).filter(p => !p.saiu);
   const divergencias = listarDivergencias(vistoria.dadosVistoria);
   const faltando = fotosFaltando(vistoria.dadosVistoria, participantes);
+  const { ITENS_TECNICOS, ITENS_POR_ID, resumoProgresso, rotuloItem } = checklistDaVistoria(vistoria);
   const semResposta = ITENS_TECNICOS.filter(i => !vistoria.respostas?.[i.id]?.valor).length;
   const atrasados = participantes.filter(p => !p.voce && (!p.ultimaSincronizacao
     || Date.now() - Date.parse(p.ultimaSincronizacao) > 15 * 60000));
@@ -210,7 +211,7 @@ export default function AbaGrupo({ vistoria, aoTrocarAba }) {
   const equipe = participantes
     .map((p, i) => ({ ...p, cor: styles[`pessoa${i % 4}`], respostas: contagem.porAutor[p.autor] || 0 }))
     .sort((a, b) => Number(b.voce) - Number(a.voce));
-  const nomeItem = id => rotuloItem(TODOS_ITENS.find(i => String(i.id) === String(id)));
+  const nomeItem = id => rotuloItem(ITENS_POR_ID[id]);
   const souResponsavel = vistoria.grupo.papel === 'responsavel';
 
   async function enviarFotos() {

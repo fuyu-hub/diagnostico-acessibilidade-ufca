@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { analisarArquivoImportacao, dividirEmLotes, LIMITE_IMPORTACAO, LIMITE_LOTE_EXPORTACAO } from '../dados/exportacao.js';
 import { gravarLote, isErroCota } from '../dados/gravacao.js';
-import { dependentesComDados, resumoProgresso, ITENS_POR_ID, ITENS_TECNICOS, TODOS_ITENS } from '../dados/checklist.js';
+import { CHECKLIST_PADRAO } from '../dados/checklist.js';
 import { calcularDimensoesFoto, LADO_MAXIMO_FOTO } from '../utilitarios/imagem.js';
 import { resolverTema } from '../utilitarios/tema.js';
+
+const { dependentesComDados, resumoProgresso, ITENS_POR_ID, ITENS_TECNICOS, TODOS_ITENS } = CHECKLIST_PADRAO;
 
 describe('Backup', () => {
   it('1. Um arquivo acima do antigo limite de 15 MB não é mais recusado por tamanho', () => {

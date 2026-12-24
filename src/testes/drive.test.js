@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { ITENS_TECNICOS, SECOES } from '../dados/checklist.js';
+import { CHECKLIST_PADRAO } from '../dados/checklist.js';
+
+const { ITENS_TECNICOS, SECOES } = CHECKLIST_PADRAO;
 
 // Executa os arquivos do Apps Script com serviços do Google de mentira
 const ler = nome => readFileSync(new URL(`../../scripts/drive/${nome}`, import.meta.url), 'utf8');

@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ITENS_POR_ID, ITENS_TECNICOS, SECOES, TODOS_ITENS } from '../dados/checklist.js';
-import { CATEGORIAS, agruparItens } from '../relatorios/vistoriaComum.js';
+import { CHECKLIST_PADRAO } from '../dados/checklist.js';
+import { agruparItens } from '../relatorios/vistoriaComum.js';
 import DESCRICOES from '../dados/imagens.json';
+
+const { ITENS_POR_ID, ITENS_TECNICOS, SECOES, TODOS_ITENS } = CHECKLIST_PADRAO;
 
 const orientacao = id => `${ITENS_POR_ID[id].dica} ${ITENS_POR_ID[id].comoAveriguar}`;
 
@@ -63,14 +65,23 @@ describe('Orientação dos itens', () => {
   });
 
   it('10. As telas e os relatórios usam as mesmas 11 categorias, na mesma ordem', () => {
-    expect(SECOES).toHaveLength(11);
+    // Nomes do modelo de planilha da equipe (coluna B)
+    const CATEGORIAS = [
+      'Acesso Externo (Calçadas, Estacionamento e Portão/Portaria)',
+      'Circulação Horizontal Interna (Corredores e Pisos)',
+      'Circulação Vertical Interna (Escadas, Rampas e Elevadores)',
+      'Salas de Aula e Laboratórios',
+      'Auditórios e Áreas de Reunião',
+      'Refeitório',
+      'Áreas de Lazer e Esporte (Pátios e Quadras)',
+      'Sanitários e Vestiários',
+      'Áreas Administrativas (Secretaria, Sala de Professores e Atendimento)',
+      'Biblioteca',
+      'Demais Questões (Aparelhos e Saídas de Emergência)',
+    ];
     expect(SECOES.map(s => s.id)).toEqual(CATEGORIAS.map((_, i) => i + 1));
-    SECOES.forEach((s, i) => {
-      const nome = s.nome.replace(/^\d+\. /, '');
-      expect(nome.startsWith(CATEGORIAS[i].replace(/ \(.*/, ''))).toBe(true);
-    });
 
-    const grupos = agruparItens(ITENS_TECNICOS, SECOES);
+    const grupos = agruparItens(CHECKLIST_PADRAO);
     expect(grupos.map(g => g.nome)).toEqual(CATEGORIAS);
     expect(grupos.flatMap(g => g.itens.map(e => e.numero))).toEqual(ITENS_TECNICOS.map((_, i) => i + 1));
   });
