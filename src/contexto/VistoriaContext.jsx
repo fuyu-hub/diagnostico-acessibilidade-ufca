@@ -36,7 +36,7 @@ import { enviarPendentes, lerEnvios } from '../dados/coleta.js';
 import { nuvemDisponivel, conectarNuvem } from '../dados/nuvem.js';
 import {
   criarGrupo, entrarNoGrupo, iniciarSincronizacao, aplicarCopiasRemotas,
-  mudarStatusGrupo, montarPacoteFotos, lerPacoteFotos, juntarFotos,
+  mudarStatusGrupo, sairDoGrupo, montarPacoteFotos, lerPacoteFotos, juntarFotos,
 } from '../dados/sincronizacao.js';
 import { useNotificacao } from './NotificacaoContext.jsx';
 import ModalErroCota from '../componentes/ModalErroCota.jsx';
@@ -724,6 +724,10 @@ export function VistoriaProvider({ children }) {
   function removerVistoria(id) {
     const vistoria = getVistoria(id);
     const uuid = vistoria?.vistoriaId || vistoria?.id || id;
+
+    if (vistoria?.grupo && nuvemDisponivel()) {
+      sairDoGrupo(vistoria, conectarNuvem).catch(e => console.warn('Saída do grupo não registrada:', e));
+    }
 
     setVistorias(prev => prev.filter(v => v.id !== id && v.vistoriaId !== uuid));
     pendentesRef.current.delete(uuid);

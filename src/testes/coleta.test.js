@@ -48,8 +48,16 @@ function servidor({ falha } = {}) {
 }
 
 describe('Coleta para pesquisa', () => {
-  it('a cópia não leva nome, endereço, avaliadores, observações nem fotos', () => {
-    const texto = JSON.stringify(montarCopiaPesquisa(vistoria()));
+  it('com o termo 3.0, leva endereço e bairro, mas não nomes, observações nem fotos', () => {
+    const copia = montarCopiaPesquisa(vistoria());
+    expect(copia.ficha).toMatchObject({ endereco: 'Rua A, 10', bairro: 'Centro' });
+    expect(JSON.stringify(copia)).not.toMatch(/Escola Modelo|Ana|Maria|data:image/);
+  });
+
+  it('com o termo 2.0, segue enviando sem nome, endereço nem avaliadores', () => {
+    const antiga = vistoria({ consentimento: { aceito: true, versaoTermo: '2.0', dataAceite: '2026-11-10T10:00:00.000Z' } });
+    expect(precisaEnviar(antiga)).toBe(true);
+    const texto = JSON.stringify(montarCopiaPesquisa(antiga));
     for (const proibido of ['Escola Modelo', 'Rua A', 'Centro', 'Ana', 'Maria', 'data:image']) {
       expect(texto).not.toContain(proibido);
     }
@@ -58,7 +66,7 @@ describe('Coleta para pesquisa', () => {
   it('a cópia leva respostas, ficha permitida e nota', () => {
     const copia = montarCopiaPesquisa(vistoria());
     expect(copia.respostas).toEqual({ 1: 'conforme', 2: 'nao_conforme' });
-    expect(copia.ficha).toEqual({ cidade: 'Crato', rede: 'Municipal', nivelEnsino: ['Fundamental'] });
+    expect(copia.ficha).toMatchObject({ cidade: 'Crato', rede: 'Municipal', nivelEnsino: ['Fundamental'] });
     expect(copia.resultado).toMatchObject({ nota: 5, conformes: 1, naoConformes: 1 });
   });
 

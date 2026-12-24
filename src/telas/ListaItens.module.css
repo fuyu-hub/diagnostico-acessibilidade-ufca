@@ -165,7 +165,7 @@
   background: var(--surface-3);
 }
 
-/* Grid das 12 seções */
+/* Grid das 11 seções */
 .gridSecoes {
   display: grid;
   grid-template-columns: 1fr;
