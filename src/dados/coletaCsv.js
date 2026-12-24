@@ -24,7 +24,9 @@ const COLUNAS_FIXAS = [
 ];
 
 function celula(valor) {
-  const texto = valor === undefined || valor === null ? '' : String(valor);
+  let texto = valor === undefined || valor === null ? '' : String(valor);
+  // Texto digitado que começa como fórmula não pode ser executado pelo Excel
+  if (/^[=+\-@\t]/.test(texto) && !/^-?[\d,.]+$/.test(texto)) texto = `'${texto}`;
   return /[";\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 

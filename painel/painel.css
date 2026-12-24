@@ -1,0 +1,70 @@
+/* Cores e medidas vêm de src/estilos/variables.css, as mesmas do app */
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+body { font: 400 1rem/1.5 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text-primary); }
+h1 { font-size: 1.625rem; line-height: 1.25; color: var(--text-strong); overflow-wrap: anywhere; }
+h1:focus { outline: none; }
+h2 { font-size: 1.125rem; margin: 32px 0 12px; }
+small, .apoio { font-size: 0.875rem; color: var(--text-secondary); }
+.erro { font-size: 0.9375rem; color: var(--text-danger); }
+.erro:empty, .apoio:empty { display: none; }
+.centro { min-height: 100dvh; display: grid; place-items: center; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+button, input {
+  font: inherit; min-height: 44px; padding: 8px 16px; color: var(--text-primary);
+  background: var(--surface-1); border: 1px solid var(--border-stronger); border-radius: 10px;
+}
+button { font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--surface-3); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.principal { min-height: 52px; background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+button.principal:hover:not(:disabled) { background: #1e40af; }
+button.perigo { color: var(--text-danger); border-color: var(--text-danger); }
+button.texto { background: none; border: 0; padding: 8px 0; color: var(--accent-text); text-align: left; }
+button.texto:hover { background: none; text-decoration: underline; }
+
+.entrada { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.entrada form { width: 100%; max-width: 380px; display: grid; gap: 8px; }
+.entrada label { margin-top: 12px; font-weight: 600; }
+.entrada .principal { margin-top: 12px; }
+.entrada .texto { text-align: center; }
+
+.topo { display: flex; align-items: center; gap: 12px; padding: 12px max(24px, calc((100vw - 1120px) / 2)); border-bottom: 1px solid var(--border); }
+.topo button { margin-left: auto; }
+main:not(.entrada) { max-width: 1168px; margin: 0 auto; padding: 24px 24px 64px; }
+
+.ferramentas { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0; }
+.busca { flex: 1 1 280px; display: grid; gap: 6px; font-size: 0.875rem; font-weight: 600; }
+.busca input { font-size: 1rem; font-weight: 400; width: 100%; }
+.vazio { padding: 48px 0; text-align: center; color: var(--text-secondary); }
+
+.tabela { overflow-x: auto; }
+table { width: 100%; min-width: 760px; border-collapse: collapse; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-size: 0.875rem; color: var(--text-secondary); }
+
+.nota { margin-top: 8px; color: var(--text-secondary); }
+.nota strong { font-size: 2rem; margin-right: 4px; }
+dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px 24px; }
+dt { font-size: 0.875rem; color: var(--text-secondary); }
+dd { overflow-wrap: anywhere; }
+.opcao { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.opcao input { width: 22px; min-height: 22px; }
+
+details { border-bottom: 1px solid var(--border); }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 52px; font-weight: 600; cursor: pointer; }
+summary::before { content: '›'; color: var(--text-secondary); }
+summary > :first-child { flex: 1; }
+details[open] > summary::before { transform: rotate(90deg); }
+details ul { list-style: none; padding: 0 0 16px 20px; }
+details li { display: flex; justify-content: space-between; gap: 24px; padding: 10px 0; }
+details li strong { white-space: nowrap; }
+.r-conforme { color: var(--text-success); }
+.r-nao_conforme { color: var(--text-danger); }
+.r-nao_aplica, .r-sem { color: var(--text-na); }
+
+dialog { margin: auto; width: min(480px, calc(100vw - 32px)); padding: 24px; color: inherit; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 16px; }
+dialog h2 { margin-top: 0; }
+dialog p { margin-bottom: 12px; }
+dialog .ferramentas { justify-content: flex-end; margin-bottom: 0; }
+dialog::backdrop { background: var(--overlay); }
