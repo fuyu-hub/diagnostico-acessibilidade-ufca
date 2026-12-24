@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { nivelNoHistorico } from '../utilitarios/navegacao';
 import {
-  IconUsersGroup, IconRefresh, IconCopy, IconShare, IconCloudCheck, IconCloudUpload, IconWifiOff, IconAlertTriangle,
-  IconPhotoUp, IconPhotoDown, IconLock, IconLockOpen, IconCircleCheck,
+  IconRefresh, IconCopy, IconShare, IconCloudCheck, IconCloudUpload, IconWifiOff, IconAlertTriangle,
+  IconPhotoUp, IconPhotoDown, IconLock, IconUserPlus, IconChevronRight,
 } from '@tabler/icons-react';
 import { listarDivergencias } from '../dados/mescla';
-import { fotosFaltando } from '../dados/sincronizacao';
-import { ITENS_TECNICOS, TODOS_ITENS, rotuloItem } from '../dados/checklist';
+import { contarPorPessoa, fotosFaltando, linkDoGrupo } from '../dados/sincronizacao';
+import { ITENS_TECNICOS, TODOS_ITENS, resumoProgresso, rotuloItem } from '../dados/checklist';
 import { useNavegacao } from '../utilitarios/navegacao';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
-import { linkDoGrupo } from '../dados/sincronizacao';
 import { nuvemDisponivel } from '../dados/nuvem';
+import FolhaInferior from './FolhaInferior';
 import styles from './AbaGrupo.module.css';
 
 function tempoRelativo(iso) {
@@ -25,30 +25,52 @@ function tempoRelativo(iso) {
   return new Date(iso).toLocaleDateString('pt-BR');
 }
 
-function Estado({ estado, fechado }) {
-  if (!estado) return <p className={styles.estado}><IconRefresh size={18} aria-hidden="true" /> Conectando ao grupo…</p>;
+const iniciais = nome => {
+  const partes = String(nome || '?').trim().split(/\s+/);
+  return (partes[0][0] + (partes.length > 1 ? partes.at(-1)[0] : '')).toUpperCase();
+};
+
+const listarNomes = nomes => new Intl.ListFormat('pt-BR').format(nomes);
+
+/** Ladrilho de alerta da marca: aqui marca só o que pede atenção. */
+function LadrilhoAlerta() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" className={styles.ladrilho} aria-hidden="true">
+      <rect width="40" height="40" rx="8" fill="#FFDF00" />
+      {[11, 20, 29].flatMap(x => [11, 20, 29].map(y => <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" fill="#9A7400" />))}
+    </svg>
+  );
+}
+
+function lerEstado(estado, fechado, sozinho) {
+  if (!estado) return { Icone: IconRefresh, titulo: 'Conectando ao grupo…' };
   if (fechado) {
-    return estado.retidas > 0
-      ? <p className={`${styles.estado} ${styles.alerta}`}><IconLock size={18} aria-hidden="true" /> Grupo fechado. {estado.retidas === 1 ? '1 resposta sua está' : `${estado.retidas} respostas suas estão`} só neste aparelho e {estado.retidas === 1 ? 'segue' : 'seguem'} se o grupo for reaberto.</p>
-      : <p className={styles.estado}><IconLock size={18} aria-hidden="true" /> Grupo fechado. O que mudar agora fica só neste aparelho.</p>;
+    const n = estado.retidas;
+    return {
+      Icone: IconLock,
+      titulo: 'Grupo fechado',
+      texto: n > 0
+        ? `${n === 1 ? '1 resposta sua está' : `${n} respostas suas estão`} só neste aparelho e ${n === 1 ? 'segue' : 'seguem'} se o grupo for reaberto.`
+        : 'O que mudar agora fica só neste aparelho, e o link não aceita mais ninguém.',
+      tom: n > 0 ? 'alerta' : '',
+    };
   }
   if (estado.erro) {
-    return <p className={`${styles.estado} ${styles.alerta}`}><IconAlertTriangle size={18} aria-hidden="true" /> Não foi possível sincronizar agora. Suas respostas estão salvas neste aparelho.</p>;
+    return { Icone: IconAlertTriangle, titulo: 'Não foi possível sincronizar', texto: 'Suas respostas estão salvas neste aparelho.', tom: 'alerta' };
   }
   if (estado.semInternet) {
-    return <p className={`${styles.estado} ${styles.alerta}`}><IconWifiOff size={18} aria-hidden="true" /> Sem internet: suas respostas estão salvas neste aparelho e seguem quando a conexão voltar.</p>;
+    return { Icone: IconWifiOff, titulo: 'Sem internet', texto: 'Suas respostas estão salvas neste aparelho e seguem quando a conexão voltar.', tom: 'alerta' };
   }
-  if (estado.pendente) {
-    return <p className={styles.estado}><IconCloudUpload size={18} aria-hidden="true" /> Enviando suas alterações…</p>;
-  }
+  if (estado.pendente) return { Icone: IconCloudUpload, titulo: 'Enviando suas alterações…' };
+  if (sozinho) return { Icone: IconCloudCheck, titulo: 'Grupo criado', texto: 'Falta chamar a equipe.', tom: 'ok' };
   const hora = estado.ultimaSincronizacao
     ? new Date(estado.ultimaSincronizacao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
     : null;
-  return <p className={`${styles.estado} ${styles.ok}`}><IconCloudCheck size={18} aria-hidden="true" /> {hora ? `Sincronizado às ${hora}` : 'Sincronizado'}</p>;
+  return { Icone: IconCloudCheck, titulo: hora ? `Sincronizado às ${hora}` : 'Sincronizado', tom: 'ok' };
 }
 
 /** QR code do link, para quem está perto entrar apontando a câmera. */
-function QrDoLink({ link }) {
+function QrDoLink({ link, mostrarLink }) {
   const [imagem, setImagem] = useState('');
 
   useEffect(() => {
@@ -61,28 +83,38 @@ function QrDoLink({ link }) {
   }, [link]);
 
   return (
+    <>
     <figure className={styles.qr}>
       {imagem
         ? <img src={imagem} alt="QR code com o link da vistoria" width={240} height={240} />
         : <span className={styles.texto} aria-busy="true">Gerando QR code…</span>}
-      <figcaption className={styles.nota}>Quem estiver perto aponta a câmera do celular, ou usa "Ler QR code" na tela inicial do app.</figcaption>
+      <figcaption className={styles.texto}>Aponte a câmera ou use <strong>Ler QR</strong> na tela inicial.</figcaption>
     </figure>
+    {mostrarLink && (
+      <div className={styles.formulario}>
+        <label htmlFor="grupo-link" className={styles.rotulo}>Link da vistoria</label>
+        <input id="grupo-link" type="text" readOnly value={link} onFocus={e => e.target.select()} />
+      </div>
+    )}
+    </>
   );
 }
 
-/** Aba "Grupo" do painel da vistoria: compartilhar, estado da sincronização e participantes. */
-export default function AbaGrupo({ vistoria }) {
+/** Aba "Grupo" do painel da vistoria: andamento da equipe, pendências, convite, fotos e fechamento. */
+export default function AbaGrupo({ vistoria, aoTrocarAba }) {
   const {
     compartilharVistoria, sincronizarGrupo, estadoGrupos,
     mudarStatusDoGrupo, exportarFotosDoGrupo, importarFotosDoGrupo,
   } = useVistoria();
-  const { mostrarToast, mostrarConfirmacao } = useNotificacao();
+  const { mostrarToast } = useNotificacao();
   const { navegar } = useNavegacao();
   const arquivoFotosRef = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [nome, setNome] = useState(vistoria.avaliadores?.[0] || '');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
+  const [copiaFalhou, setCopiaFalhou] = useState(false);
+  const [folha, setFolha] = useState(null); // 'convidar' | 'fechar'
   const automatico = useRef(false);
 
   async function criarLink(nomeEscolhido) {
@@ -127,29 +159,35 @@ export default function AbaGrupo({ vistoria }) {
 
   if (!vistoria.grupo) {
     return (
-      <section className={styles.cartao} aria-labelledby="grupo-titulo">
-        <h3 id="grupo-titulo" className={styles.titulo}><IconUsersGroup size={22} aria-hidden="true" /> Vistoria em grupo</h3>
-        <p className={styles.texto}>
-          Compartilhe para outras pessoas preencherem esta vistoria ao mesmo tempo, cada uma no próprio aparelho.
-          As respostas se juntam sempre que houver internet. As fotos ficam em cada aparelho.
-        </p>
-        <form onSubmit={compartilhar} className={styles.formulario} noValidate>
+      <section className={styles.painel} aria-labelledby="grupo-titulo">
+        <div>
+          <h3 id="grupo-titulo" className={styles.chamada}>Preencha com a sua equipe</h3>
+          <p className={styles.texto}>Cada pessoa responde no próprio celular, e as respostas se juntam quando há internet.</p>
+        </div>
+        <form id="form-grupo" onSubmit={compartilhar} className={styles.formulario} noValidate>
           <label htmlFor="grupo-nome" className={styles.rotulo}>Seu nome</label>
           <input
             id="grupo-nome"
             type="text"
             value={nome}
             maxLength={60}
+            autoComplete="name"
             onChange={e => { setNome(e.target.value); setErro(''); }}
-            aria-describedby={erro ? 'grupo-erro' : undefined}
+            aria-describedby={erro ? 'grupo-erro grupo-nome-nota' : 'grupo-nome-nota'}
             aria-invalid={Boolean(erro)}
           />
           {erro && <p id="grupo-erro" className={styles.erro} role="alert">{erro}</p>}
-          <button type="submit" className="btn-nav primario" disabled={ocupado}>
-            {ocupado ? 'Compartilhando…' : 'Compartilhar vistoria'}
-          </button>
+          <p id="grupo-nome-nota" className={styles.nota}>O grupo vê seu nome ao lado das suas respostas.</p>
         </form>
-        <p className={styles.nota}>Quem receber o link pode ver e editar esta vistoria. Envie só para quem faz parte da equipe.</p>
+        <p className={`${styles.texto} ${styles.separado}`}>
+          As fotos não vão para a internet: ficam no aparelho de quem tirou, e você junta no fim. Quem receber o
+          link pode ver e editar esta vistoria, então envie só para a equipe.
+        </p>
+        <div className={styles.barra}>
+          <button type="submit" form="form-grupo" className="btn-nav primario" disabled={ocupado}>
+            <IconUserPlus size={22} aria-hidden="true" /> {ocupado ? 'Criando…' : 'Criar grupo'}
+          </button>
+        </div>
       </section>
     );
   }
@@ -164,6 +202,14 @@ export default function AbaGrupo({ vistoria }) {
   const semResposta = ITENS_TECNICOS.filter(i => !vistoria.respostas?.[i.id]?.valor).length;
   const atrasados = participantes.filter(p => !p.voce && (!p.ultimaSincronizacao
     || Date.now() - Date.parse(p.ultimaSincronizacao) > 15 * 60000));
+  // Ninguém entrou ainda: o convite fica aberto. Se alguém já entrou e saiu, vale a tela normal
+  const sozinho = !concluida && vistoria.grupo.papel === 'responsavel' && estado?.participantes?.length === 1;
+  const contagem = contarPorPessoa(vistoria.dadosVistoria, ITENS_TECNICOS, participantes);
+  const { proximoIndice } = resumoProgresso(vistoria.respostas || {});
+  // A cor segue a ordem do servidor, igual em todos os aparelhos; na lista, você vem primeiro
+  const equipe = participantes
+    .map((p, i) => ({ ...p, cor: styles[`pessoa${i % 4}`], respostas: contagem.porAutor[p.autor] || 0 }))
+    .sort((a, b) => Number(b.voce) - Number(a.voce));
   const nomeItem = id => rotuloItem(TODOS_ITENS.find(i => String(i.id) === String(id)));
   const souResponsavel = vistoria.grupo.papel === 'responsavel';
 
@@ -198,21 +244,8 @@ export default function AbaGrupo({ vistoria }) {
     }
   }
 
-  async function concluir() {
-    const pendencias = [
-      semResposta > 0 && `${semResposta} item(ns) sem resposta`,
-      divergencias.length > 0 && `${divergencias.length} divergência(s)`,
-      atrasados.length > 0 && `${atrasados.map(p => p.nome).join(', ')} sem sincronizar há mais de 15 minutos`,
-      faltando.length > 0 && `fotos de ${faltando.length} item(ns) ainda em outro aparelho`,
-    ].filter(Boolean);
-    const ok = await mostrarConfirmacao({
-      titulo: 'Fechar o grupo?',
-      mensagem: (pendencias.length ? `Ainda há: ${pendencias.join('; ')}. ` : '')
-        + 'Com o grupo fechado, ninguém mais envia respostas. Você pode reabrir depois.',
-      textoConfirmar: 'Fechar o grupo',
-      textoCancelar: 'Voltar',
-    });
-    if (!ok) return;
+  async function fechar() {
+    setFolha(null);
     setOcupado(true);
     try {
       await sincronizarGrupo(vistoria.vistoriaId).catch(() => {});
@@ -267,94 +300,172 @@ export default function AbaGrupo({ vistoria }) {
       await navigator.clipboard.writeText(link);
       mostrarToast('Link copiado', 'sucesso');
     } catch {
-      mostrarToast('Não foi possível copiar. Selecione o link e copie.', 'erro');
+      setCopiaFalhou(true);
+      mostrarToast('Não foi possível copiar. Selecione o link abaixo do QR code.', 'erro');
     }
   }
 
+  function continuar() {
+    navegar(proximoIndice >= 0 ? `/checklist/${vistoria.id}/item/${proximoIndice + 1}` : `/checklist/${vistoria.id}/resultado`);
+  }
+
+  function verDivergencias() {
+    setFolha(null);
+    navegar(`/checklist/${vistoria.id}/divergencias`);
+  }
+
+  const temPendencia = semResposta + divergencias.length + faltando.length + atrasados.length > 0;
+  const { Icone, titulo, texto, tom } = lerEstado(estado, concluida, sozinho);
+  const itensComDivergencia = divergencias.length === 1 ? '1 divergência' : `${divergencias.length} divergências`;
+  const itensComFoto = faltando.length === 1 ? 'Falta a foto de 1 item' : `Faltam fotos de ${faltando.length} itens`;
+  const ondeEstaoAsFotos = `${faltando.slice(0, 3).map(f => `${nomeItem(f.itemId)} (${f.nomes.join(', ')})`).join('; ')}${faltando.length > 3 ? ` e mais ${faltando.length - 3}` : ''}`;
+
+  const botoesConvite = (
+    <>
+      <button type="button" className="btn-nav" onClick={copiar}><IconCopy size={20} aria-hidden="true" /> Copiar link</button>
+      <button type="button" className="btn-nav primario" onClick={convidar}><IconShare size={20} aria-hidden="true" /> Compartilhar</button>
+    </>
+  );
+
   return (
-    <section className={styles.cartao} aria-labelledby="grupo-titulo">
-      <h3 id="grupo-titulo" className={styles.titulo}><IconUsersGroup size={22} aria-hidden="true" /> Vistoria em grupo</h3>
-      <div role="status" aria-live="polite"><Estado estado={estado} fechado={concluida} /></div>
-      {!concluida && (
-        <button type="button" className="btn-nav" onClick={sincronizar} disabled={ocupado}>
-          <IconRefresh size={20} aria-hidden="true" /> {ocupado ? 'Sincronizando…' : 'Sincronizar agora'}
-        </button>
-      )}
-      {divergencias.length > 0 && (
-        <button type="button" className="btn-nav" onClick={() => navegar(`/checklist/${vistoria.id}/divergencias`)}>
-          <IconAlertTriangle size={20} aria-hidden="true" />
-          {divergencias.length === 1 ? '1 divergência' : `${divergencias.length} divergências`} {souResponsavel ? 'para decidir' : 'em aberto'}
-        </button>
-      )}
-
-      <h4 className={styles.subtitulo}>Participantes</h4>
-      <ul className={styles.lista}>
-        {participantes.map(p => (
-          <li key={p.uid} className={styles.participante}>
-            <span>{p.nome}{p.voce ? ' (você)' : ''}</span>
-            <span className={styles.quando}>{tempoRelativo(p.ultimaSincronizacao)}</span>
-          </li>
-        ))}
-      </ul>
-
-      {!concluida && (<>
-      <h4 className={styles.subtitulo}>Convidar pessoas</h4>
-      <QrDoLink link={link} />
-      <label htmlFor="grupo-link" className={styles.rotulo}>Link da vistoria</label>
-      <input id="grupo-link" type="text" readOnly value={link} onFocus={e => e.target.select()} />
-      <div className={styles.acoes}>
-        <button type="button" className="btn-nav" onClick={convidar}><IconShare size={20} aria-hidden="true" /> Compartilhar link</button>
-        <button type="button" className="btn-nav" onClick={copiar}><IconCopy size={20} aria-hidden="true" /> Copiar</button>
+    <section className={styles.painel} aria-label="Vistoria em grupo">
+      <div className={styles.linhaEstado}>
+        <div role="status" aria-live="polite" className={styles.situacao}>
+          <Icone size={26} aria-hidden="true" className={tom ? styles[`icone_${tom}`] : undefined} />
+          <p><strong>{titulo}</strong>{texto && <span>{texto}</span>}</p>
+        </div>
+        {!concluida && (
+          <button type="button" className={styles.btnIcone} onClick={sincronizar} disabled={ocupado} aria-label="Sincronizar agora" title="Sincronizar agora">
+            <IconRefresh size={22} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      </>)}
-      <p className={styles.nota}>
-        Você está como {vistoria.grupo.nome}{vistoria.grupo.papel === 'responsavel' ? ', responsável pela vistoria' : ''}.{' '}
-        {concluida ? 'Com o grupo fechado, o link não aceita mais ninguém.' : 'Quem tem o link pode ver e editar.'}
-      </p>
 
-      <h4 className={styles.subtitulo}>Fotos</h4>
-      <p className={styles.texto}>
-        As fotos não passam pelo servidor. Envie as suas como arquivo para quem vai gerar o relatório, por
-        WhatsApp (como documento), Drive ou compartilhamento por proximidade.
-      </p>
-      {faltando.length > 0 ? (
-        <p className={`${styles.estado} ${styles.alerta}`}>
-          <IconAlertTriangle size={18} aria-hidden="true" />
-          Fotos ainda em outro aparelho: {faltando.slice(0, 6).map(f => `${nomeItem(f.itemId)} (${f.nomes.join(', ')})`).join('; ')}
-          {faltando.length > 6 ? ` e mais ${faltando.length - 6}` : ''}.
-        </p>
-      ) : participantes.length > 1 && (
-        <p className={`${styles.estado} ${styles.ok}`}><IconCircleCheck size={18} aria-hidden="true" /> Todas as fotos do grupo estão neste aparelho.</p>
-      )}
-      <div className={styles.acoes}>
-        <button type="button" className="btn-nav" onClick={enviarFotos}><IconPhotoUp size={20} aria-hidden="true" /> Enviar minhas fotos</button>
-        <button type="button" className="btn-nav" onClick={() => arquivoFotosRef.current?.click()}><IconPhotoDown size={20} aria-hidden="true" /> Receber fotos</button>
-      </div>
-      <input ref={arquivoFotosRef} type="file" accept=".json,application/json" hidden onChange={receberFotos} aria-hidden="true" tabIndex={-1} />
-
-      {souResponsavel && (
-        <>
-          <h4 className={styles.subtitulo}>Fechar o grupo</h4>
-          {concluida ? (
-            <button type="button" className="btn-nav" onClick={reabrir} disabled={ocupado}>
-              <IconLockOpen size={20} aria-hidden="true" /> Reabrir o grupo
-            </button>
-          ) : (
-            <>
-              <ul className={styles.lista}>
-                <li className={styles.participante}><span>Itens sem resposta</span><span className={styles.quando}>{semResposta}</span></li>
-                <li className={styles.participante}><span>Divergências</span><span className={styles.quando}>{divergencias.length}</span></li>
-                <li className={styles.participante}><span>Sem sincronizar há mais de 15 min</span><span className={styles.quando}>{atrasados.length ? atrasados.map(p => p.nome).join(', ') : 'ninguém'}</span></li>
-                <li className={styles.participante}><span>Itens com fotos em outro aparelho</span><span className={styles.quando}>{faltando.length}</span></li>
-              </ul>
-              <button type="button" className="btn-nav primario" onClick={concluir} disabled={ocupado}>
-                <IconLock size={20} aria-hidden="true" /> Fechar o grupo
+      {(divergencias.length > 0 || faltando.length > 0) && (
+        <ul className={styles.atencao} aria-label="Precisa de atenção">
+          {divergencias.length > 0 && (
+            <li>
+              <button type="button" onClick={verDivergencias}>
+                <LadrilhoAlerta />
+                <span>
+                  <strong>{itensComDivergencia} {souResponsavel ? 'para decidir' : 'em aberto'}</strong>
+                  {souResponsavel ? 'Há respostas diferentes para o mesmo item' : 'Quem criou o grupo vai decidir'}
+                </span>
+                <IconChevronRight size={20} aria-hidden="true" />
               </button>
-              <p className={styles.nota}>Com o grupo fechado, ninguém mais envia respostas, e você gera o PDF e o Excel com tudo o que chegou. A vistoria fica concluída quando todos os itens têm resposta.</p>
-            </>
+            </li>
           )}
-        </>
+          {faltando.length > 0 && (
+            <li>
+              <LadrilhoAlerta />
+              <span><strong>{itensComFoto}</strong>{ondeEstaoAsFotos}</span>
+            </li>
+          )}
+        </ul>
       )}
+
+      {sozinho && <QrDoLink link={link} mostrarLink={copiaFalhou} />}
+
+      <section className={styles.bloco} aria-labelledby="grupo-equipe">
+        <div className={styles.equipeTopo}>
+          <h3 id="grupo-equipe" className={styles.subtitulo}>Equipe</h3>
+          <p><strong>{contagem.total}</strong> de {ITENS_TECNICOS.length} itens</p>
+        </div>
+        <div className={styles.andamento} aria-hidden="true">
+          {equipe.filter(p => p.respostas > 0).map(p => <span key={p.uid} className={p.cor} style={{ flexGrow: p.respostas }} />)}
+          {contagem.outras > 0 && <span className={styles.pessoaOutras} style={{ flexGrow: contagem.outras }} />}
+          {contagem.total < ITENS_TECNICOS.length && <span style={{ flexGrow: ITENS_TECNICOS.length - contagem.total }} />}
+        </div>
+        <ul className={styles.equipe}>
+          {equipe.map(p => (
+            <li key={p.uid}>
+              <span className={`${styles.iniciais} ${p.cor}`} aria-hidden="true">{iniciais(p.nome)}</span>
+              <span className={styles.pessoa}>
+                <strong>{p.nome}{p.voce ? ' (você)' : ''}</strong>
+                {p.uid === estado?.criadoPor ? 'Responsável, ' : ''}{tempoRelativo(p.ultimaSincronizacao)}
+              </span>
+              <span className={styles.quantas}><strong>{p.respostas}</strong> {p.respostas === 1 ? 'resposta' : 'respostas'}</span>
+            </li>
+          ))}
+          {equipe.length > 0 && contagem.outras > 0 && (
+            <li>
+              <span className={`${styles.iniciais} ${styles.pessoaOutras}`} aria-hidden="true">+</span>
+              <span className={styles.pessoa}><strong>Outras respostas</strong>De quem já saiu ou de antes do grupo</span>
+              <span className={styles.quantas}><strong>{contagem.outras}</strong> {contagem.outras === 1 ? 'resposta' : 'respostas'}</span>
+            </li>
+          )}
+        </ul>
+      </section>
+
+      {!sozinho && (
+        <section className={`${styles.bloco} ${styles.separado}`} aria-labelledby="grupo-fotos">
+          <h3 id="grupo-fotos" className={styles.subtitulo}>Fotos</h3>
+          <p className={styles.texto}>
+            {faltando.length === 0 && participantes.length > 1 && 'Todas as fotos do grupo estão neste aparelho. '}
+            Elas não vão para a internet. Junte todas no aparelho de quem vai gerar o relatório: envie o arquivo por
+            WhatsApp (como documento), Drive ou proximidade.
+          </p>
+          <div className={styles.acoes}>
+            <button type="button" className="btn-nav" onClick={enviarFotos} aria-label="Enviar minhas fotos"><IconPhotoUp size={20} aria-hidden="true" /> Enviar</button>
+            <button type="button" className="btn-nav" onClick={() => arquivoFotosRef.current?.click()} aria-label="Receber fotos"><IconPhotoDown size={20} aria-hidden="true" /> Receber</button>
+          </div>
+          <input ref={arquivoFotosRef} type="file" accept=".json,application/json" hidden onChange={receberFotos} aria-hidden="true" tabIndex={-1} />
+        </section>
+      )}
+
+      <div className={styles.barra}>
+        {concluida ? (
+          <>
+            {souResponsavel && <button type="button" className="btn-nav" onClick={reabrir} disabled={ocupado}>Reabrir</button>}
+            <button type="button" className="btn-nav primario" onClick={() => aoTrocarAba('relatorios')}>Gerar relatório</button>
+          </>
+        ) : sozinho ? botoesConvite : souResponsavel ? (
+          <>
+            <button type="button" className="btn-nav" onClick={() => setFolha('fechar')} disabled={ocupado}><IconLock size={20} aria-hidden="true" /> Fechar grupo</button>
+            <button type="button" className="btn-nav primario" onClick={() => setFolha('convidar')}><IconUserPlus size={20} aria-hidden="true" /> Convidar</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn-nav" onClick={() => setFolha('convidar')}>Convidar</button>
+            <button type="button" className="btn-nav primario" onClick={continuar}>{proximoIndice >= 0 ? 'Continuar vistoria' : 'Ver resultado'}</button>
+          </>
+        )}
+      </div>
+
+      <FolhaInferior aberto={folha === 'convidar'} titulo="Convidar" onFechar={() => setFolha(null)} rodape={botoesConvite}>
+        <QrDoLink link={link} mostrarLink={copiaFalhou} />
+        <p className={`${styles.nota} ${styles.centro}`}>Quem tem o link pode ver e editar. Envie só para a equipe.</p>
+      </FolhaInferior>
+
+      <FolhaInferior
+        aberto={folha === 'fechar'}
+        titulo="Fechar o grupo?"
+        onFechar={() => setFolha(null)}
+        rodape={(
+          <>
+            <button type="button" className={`btn-nav ${styles.btnFolha}`} onClick={() => setFolha(null)}>Voltar</button>
+            <button type="button" className={`btn-nav primario ${styles.btnFolha}`} onClick={fechar}>{temPendencia ? 'Fechar mesmo assim' : 'Fechar o grupo'}</button>
+          </>
+        )}
+      >
+        <p className={styles.texto}>Ninguém mais envia respostas depois disso. Você pode reabrir quando quiser.</p>
+        {temPendencia && (
+          <>
+            <h3 className={styles.subtitulo}>Ainda falta</h3>
+            <ul className={styles.pendencias}>
+              {semResposta > 0 && <li><LadrilhoAlerta /><span><strong>{semResposta === 1 ? '1 item' : `${semResposta} itens`}</strong> sem resposta</span></li>}
+              {divergencias.length > 0 && (
+                <li>
+                  <LadrilhoAlerta /><span><strong>{itensComDivergencia}</strong> para decidir</span>
+                  <button type="button" className={styles.btnTexto} onClick={verDivergencias}>Decidir</button>
+                </li>
+              )}
+              {faltando.length > 0 && <li><LadrilhoAlerta /><span><strong>{itensComFoto}</strong>, em outro aparelho</span></li>}
+              {atrasados.length > 0 && <li><LadrilhoAlerta /><span><strong>{listarNomes(atrasados.map(p => p.nome))}</strong> sem sincronizar há mais de 15 minutos</span></li>}
+            </ul>
+          </>
+        )}
+      </FolhaInferior>
     </section>
   );
 }

@@ -706,7 +706,7 @@ function ConteudoVistoria({ id, vistoria }) {
           </section>
           )}
 
-          {aba === 'grupo' && <AbaGrupo vistoria={vistoria} />}
+          {aba === 'grupo' && <AbaGrupo vistoria={vistoria} aoTrocarAba={trocarAba} />}
 
           {/* Card de Exportação / Relatórios / Backup */}
           {aba === 'relatorios' && (

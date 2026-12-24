@@ -313,7 +313,7 @@ export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemo
         const responsavel = g.criadoPor === uid;
         const passouAAberta = g.status === 'aberta' && estado.status !== 'aberta';
         fichaNoServidor = JSON.stringify({ ficha: g.ficha || {}, blocoAvaliado: g.blocoAvaliado || '' });
-        emitir({ status: g.status, responsavel, erro: g.status === 'concluida' ? null : estado.erro });
+        emitir({ status: g.status, criadoPor: g.criadoPor, responsavel, erro: g.status === 'concluida' ? null : estado.erro });
         aoMudarFechamento?.(g.status === 'concluida');
         if (!responsavel && aplicarFicha) aplicarFicha(g.ficha || {}, g.blocoAvaliado);
         // Ao abrir o app e quando o grupo é reaberto: leva o que ficou retido neste aparelho
@@ -386,6 +386,25 @@ export async function sairDoGrupo(vistoria, conectar) {
     if (err?.code !== 'permission-denied') throw err;
     return fs.updateDoc(ref, saida);
   }
+}
+
+/**
+ * Quantas respostas de cada pessoa valem hoje na vistoria, para mostrar quem fez quanto.
+ * Em divergência conta a que aparece na tela. `outras`: de quem já saiu ou de antes do grupo.
+ * @returns {{ total: number, porAutor: Record<string, number>, outras: number }}
+ */
+export function contarPorPessoa(dadosVistoria = {}, itens = [], participantes = []) {
+  const porAutor = Object.fromEntries(participantes.map(p => [p.autor, 0]));
+  let total = 0;
+  let outras = 0;
+  for (const { id } of itens) {
+    const valor = dadosVistoria[id];
+    if (!valor?.resposta) continue;
+    total += 1;
+    if (valor.autor in porAutor) porAutor[valor.autor] += 1;
+    else outras += 1;
+  }
+  return { total, porAutor, outras };
 }
 
 /** Nome de quem deu uma resposta, pelos participantes do grupo, inclusive quem já saiu. */
