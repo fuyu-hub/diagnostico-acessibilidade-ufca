@@ -105,6 +105,9 @@ export function extrairDadosInstituicao(vistoria) {
   ];
 
   const opcionais = [];
+  if (inst.predio || vistoria.predio) {
+    opcionais.push({ label: 'Prédio', valor: (inst.predio || vistoria.predio).trim() });
+  }
   if (inst.bairro || vistoria.bairro) {
     opcionais.push({ label: 'Bairro', valor: (inst.bairro || vistoria.bairro).trim() });
   }

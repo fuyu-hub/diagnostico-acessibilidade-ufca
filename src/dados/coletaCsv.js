@@ -8,6 +8,7 @@ const COLUNAS_FIXAS = [
   ['versaoChecklist', d => d.versaoChecklist],
   ['versaoApp', d => d.versaoApp],
   ['endereco', d => d.ficha?.endereco],
+  ['predio', d => d.ficha?.predio],
   ['bairro', d => d.ficha?.bairro],
   ['dataVistoria', d => d.ficha?.data],
   ['cidade', d => d.ficha?.cidade],

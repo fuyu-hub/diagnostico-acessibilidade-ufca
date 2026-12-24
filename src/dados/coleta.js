@@ -2,7 +2,7 @@
 //
 // Quando uma vistoria fica concluída, o app envia uma cópia reduzida para `coleta/{vistoriaId}`.
 // Sem fotos, observações, nome da escola nem nomes de pessoas. Endereço e datas só vão nas
-// vistorias criadas com o termo 3.0 (consentimento.js). Editar uma vistoria
+// vistorias criadas a partir do termo 3.0, e o bloco, do 3.1 (consentimento.js). Editar uma vistoria
 // concluída gera uma nova versão, que substitui a anterior no servidor.
 //
 // A fila offline é a do próprio Firestore: a gravação feita sem internet fica guardada no
@@ -11,7 +11,7 @@
 
 import { ITENS_TECNICOS } from './checklist.js';
 import { calcularIndiceItens } from './classificacao.js';
-import { podeEnviarLocal, podeEnviarParaPesquisa } from './consentimento.js';
+import { podeEnviarLocal, podeEnviarParaPesquisa, podeEnviarPredio } from './consentimento.js';
 import { VERSAO_APP } from '../utilitarios/versaoApp.js';
 
 const CHAVE_ENVIOS = 'ufca:coleta:enviadas:v1';
@@ -31,6 +31,7 @@ export function montarCopiaPesquisa(vistoria) {
       if (inst[campo]) ficha[campo] = String(inst[campo]).slice(0, 300);
     }
   }
+  if (podeEnviarPredio(vistoria) && inst.predio?.trim()) ficha.predio = inst.predio.trim().slice(0, 60);
 
   const respostas = {};
   for (const [id, dado] of Object.entries(vistoria.dadosVistoria || {})) {

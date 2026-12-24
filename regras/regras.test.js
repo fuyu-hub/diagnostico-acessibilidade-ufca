@@ -70,9 +70,25 @@ describe('coleta para pesquisa', () => {
       uidAutor: 'ana', enviadaEm: serverTimestamp(),
     })));
 
+  it('bloco ou prédio só entra com o termo 3.1, montado pelo app', async () => {
+    const copia = versaoTermo => ({
+      ...montarCopiaPesquisa({
+        versaoChecklist: '1.0', consentimento: { aceito: true, versaoTermo, dataAceite: '2026-12-24' },
+        instituicao: { nome: 'Escola A', endereco: 'Rua A, 1', predio: 'Bloco A', data: '2026-12-24' }, dadosVistoria: {},
+      }),
+      uidAutor: 'ana', enviadaEm: serverTimestamp(),
+    });
+    await assertSucceeds(setDoc(doc(banco('ana'), 'coleta/v4'), copia('3.1')));
+    await assertSucceeds(setDoc(doc(banco('ana'), 'coleta/v5'), copia('3.0')));
+    await assertFails(setDoc(doc(banco('ana'), 'coleta/v6'), copiaPesquisa('ana', { versaoTermo: '3.0', ficha: { predio: 'Bloco A' } })));
+    await assertFails(setDoc(doc(banco('ana'), 'coleta/v7'), copiaPesquisa('ana', { versaoTermo: '3.1', ficha: { predio: 'x'.repeat(61) } })));
+  });
+
   it('nome da escola e de pessoas são recusados em qualquer termo', async () => {
-    for (const ficha of [{ nome: 'Escola A' }, { avaliadores: ['Ana'] }]) {
-      await assertFails(setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana', { versaoTermo: '3.0', ficha })));
+    for (const versaoTermo of ['2.0', '3.0', '3.1']) {
+      for (const ficha of [{ nome: 'Escola A' }, { avaliadores: ['Ana'] }]) {
+        await assertFails(setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana', { versaoTermo, ficha })));
+      }
     }
   });
 

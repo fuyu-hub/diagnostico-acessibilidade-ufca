@@ -14,7 +14,7 @@ export default function Coleta({ registros, aviso, onAbrir }) {
 
       <div className="ferramentas">
         <label className="busca">
-          Buscar por endereço, bairro, cidade ou rede
+          Buscar por endereço, bloco, bairro, cidade ou rede
           <input type="search" value={busca} onChange={e => setBusca(e.target.value)} />
         </label>
         <button type="button" disabled={!visiveis.length}

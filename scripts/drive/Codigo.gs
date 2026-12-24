@@ -97,7 +97,7 @@ function lerCampos(campos) {
 function nomeDoArquivo(r) {
   const ficha = r.ficha || {};
   const data = String(ficha.data || r.enviadaEm).slice(0, 10);
-  const local = String(ficha.endereco || ficha.cidade || 'Local não informado').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 80);
+  const local = [ficha.endereco || ficha.cidade || 'Local não informado', ficha.predio].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 80);
   return `${data} - ${local} - ${r.id.slice(0, 8)}`;
 }
 
@@ -118,7 +118,7 @@ function montarHtml(r) {
   const dataBr = d => String(d || '').slice(0, 10).split('-').reverse().join('/');
 
   const dados = [
-    ['Endereço', f.endereco], ['Bairro', f.bairro], ['Cidade', f.cidade],
+    ['Endereço', f.endereco], ['Bloco ou prédio', f.predio], ['Bairro', f.bairro], ['Cidade', f.cidade],
     ['Rede', f.rede], ['Nível de ensino', [].concat(f.nivelEnsino || []).join(', ')],
     ['Alunos', f.numAlunos], ['Pavimentos', f.numPavimentos], ['Ano de construção', f.anoConstrucao],
     ['Data da vistoria', dataBr(f.data)], ['Horário', [f.horarioInicio, f.horarioTermino].filter(Boolean).join(' a ')],

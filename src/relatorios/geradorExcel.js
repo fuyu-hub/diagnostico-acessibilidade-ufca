@@ -165,6 +165,8 @@ export async function gerarPlanilhaVistoria(vistoria) {
   // coluna esquerda: rótulo em B:C, valor em D
   let nomeInst = campo(dados, 'institu', 'nome');
   if (nomeInst === 'Não informado' && vistoria.nome) nomeInst = vistoria.nome;
+  // O modelo não tem linha para o prédio: ele acompanha o nome
+  if (campo(dados, 'predio') !== 'Não informado') nomeInst += ` (${campo(dados, 'predio')})`;
   
   bloco(ws, 3, 2, 3, 3, 'NOME DA INSTITUIÇÃO', rotulo);
   bloco(ws, 3, 4, 3, 4, nomeInst, valor);

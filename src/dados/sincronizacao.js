@@ -29,7 +29,7 @@ export function extrairCodigoGrupo(texto) {
   return achado ? achado[1] : null;
 }
 
-const CAMPOS_FICHA = ['nome', 'cidade', 'endereco', 'bairro', 'rede', 'nivelEnsino', 'numAlunos',
+const CAMPOS_FICHA = ['nome', 'cidade', 'endereco', 'predio', 'bairro', 'rede', 'nivelEnsino', 'numAlunos',
   'numPavimentos', 'anoConstrucao', 'data', 'dataTermino', 'horarioInicio', 'horarioTermino'];
 
 /** Ficha da escola compartilhada com o grupo. Os avaliadores de cada aparelho ficam de fora. */

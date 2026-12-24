@@ -236,6 +236,7 @@ function desenharCapa(doc, vistoria, dados) {
   const blocos = [
     ['Localização', [
       ['Endereço', campo(dados, 'endereco'), true],
+      ...(campo(dados, 'predio') !== 'Não informado' ? [['Bloco ou prédio', campo(dados, 'predio')]] : []),
       ['Bairro', campo(dados, 'bairro')],
       ['Cidade / Município', campo(dados, 'cidade', 'municipio'), true],
     ]],

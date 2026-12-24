@@ -82,6 +82,7 @@ function enriquecerParaUI(canonica) {
     data: inst.data || (canonica.dataCriacao ? dataLocal(canonica.dataCriacao) : ''),
     dataTermino: inst.dataTermino || '',
     endereco: inst.endereco || '',
+    predio: inst.predio || '',
     bairro: inst.bairro || '',
     rede: inst.rede || '',
     nivelEnsino: inst.nivelEnsino || [],
@@ -124,6 +125,7 @@ function converterUIParaCanonica(vistoriaUI) {
     nome: vistoriaUI.nome || vistoriaUI.instituicao?.nome || '',
     cidade: vistoriaUI.cidade || vistoriaUI.instituicao?.cidade || '',
     endereco: vistoriaUI.endereco || vistoriaUI.instituicao?.endereco || '',
+    predio: vistoriaUI.predio || vistoriaUI.instituicao?.predio || '',
     bairro: vistoriaUI.bairro || vistoriaUI.instituicao?.bairro || '',
     rede: vistoriaUI.rede || vistoriaUI.instituicao?.rede || '',
     nivelEnsino: vistoriaUI.nivelEnsino || vistoriaUI.instituicao?.nivelEnsino || [],
@@ -397,7 +399,7 @@ export function VistoriaProvider({ children }) {
     }));
   }, [agendarGravacao]);
 
-  const CAMPOS_FICHA_GRUPO = ['nome', 'cidade', 'endereco', 'bairro', 'rede', 'nivelEnsino', 'numAlunos',
+  const CAMPOS_FICHA_GRUPO = ['nome', 'cidade', 'endereco', 'predio', 'bairro', 'rede', 'nivelEnsino', 'numAlunos',
     'numPavimentos', 'anoConstrucao', 'data', 'dataTermino', 'horarioInicio', 'horarioTermino'];
 
   // Ficha da escola editada por quem compartilhou: os avaliadores deste aparelho ficam como estão
@@ -589,6 +591,7 @@ export function VistoriaProvider({ children }) {
       nome: bloco,
       cidade: dados.cidade || '',
       endereco: dados.endereco || '',
+      predio: (dados.predio || '').trim(),
       bairro: dados.bairro || '',
       rede: dados.rede || '',
       nivelEnsino: dados.nivelEnsino || [],
@@ -754,6 +757,7 @@ export function VistoriaProvider({ children }) {
           nome: bloco,
           cidade: novosDados.cidade !== undefined ? novosDados.cidade : instAtual.cidade,
           endereco: novosDados.endereco !== undefined ? novosDados.endereco : instAtual.endereco,
+          predio: novosDados.predio !== undefined ? novosDados.predio : instAtual.predio,
           bairro: novosDados.bairro !== undefined ? novosDados.bairro : instAtual.bairro,
           rede: novosDados.rede !== undefined ? novosDados.rede : instAtual.rede,
           nivelEnsino: novosDados.nivelEnsino !== undefined ? novosDados.nivelEnsino : instAtual.nivelEnsino,

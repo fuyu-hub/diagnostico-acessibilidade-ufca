@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }, info) => {
   if (info.title.includes('popup')) return;
   await page.addInitScript(() => {
     localStorage.setItem('ufca:boasVindas:v3', 'visto');
-    localStorage.setItem('ufca:consentimento:v2', JSON.stringify({ aceito: true, versaoTermo: '3.0', data: '2026-11-10T00:00:00.000Z' }));
+    localStorage.setItem('ufca:consentimento:v2', JSON.stringify({ aceito: true, versaoTermo: '3.1', data: '2026-11-10T00:00:00.000Z' }));
   });
 });
 
@@ -187,7 +187,7 @@ test('popup aparece no primeiro acesso, some depois e o Sobre continua acessíve
   await popup.getByRole('button', { name: 'Li e concordo' }).click();
   await expect(popup).toBeHidden();
   const decisao = await page.evaluate(() => JSON.parse(localStorage.getItem('ufca:consentimento:v2')));
-  expect(decisao).toMatchObject({ aceito: true, versaoTermo: '3.0' });
+  expect(decisao).toMatchObject({ aceito: true, versaoTermo: '3.1' });
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Vistorias' })).toBeVisible();

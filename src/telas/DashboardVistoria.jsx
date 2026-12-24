@@ -123,6 +123,7 @@ function ConteudoVistoria({ id, vistoria }) {
   const fichaAtual = {
     nome: vistoria?.nome || '',
     endereco: vistoria?.endereco || '',
+    predio: vistoria?.predio || '',
     bairro: vistoria?.bairro || '',
     cidade: vistoria?.cidade || '',
     rede: vistoria?.rede || 'Municipal',
@@ -309,7 +310,7 @@ function ConteudoVistoria({ id, vistoria }) {
               <div className={styles.metaInfo}>
                 <span className={styles.metaItem}>
                   <IconMapPin size={15} />
-                  <span>{vistoria.bairro ? `${vistoria.bairro}, ` : ''}{vistoria.cidade || 'Local não informado'}</span>
+                  <span>{vistoria.predio ? `${vistoria.predio}, ` : ''}{vistoria.bairro ? `${vistoria.bairro}, ` : ''}{vistoria.cidade || 'Local não informado'}</span>
                 </span>
                 <span className={styles.metaItem}>
                   <IconCalendar size={15} />
@@ -502,6 +503,22 @@ function ConteudoVistoria({ id, vistoria }) {
                     value={form.endereco}
                     onChange={e => setCampo('endereco', e.target.value)}
                   />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="label-secao" htmlFor="ficha-predio">Bloco ou prédio (opcional)</label>
+                  <input
+                    id="ficha-predio"
+                    type="text"
+                    maxLength={60}
+                    placeholder="Ex: Bloco A"
+                    value={form.predio}
+                    onChange={e => setCampo('predio', e.target.value)}
+                    aria-describedby="ficha-predio-ajuda"
+                  />
+                  <p id="ficha-predio-ajuda" style={{ marginTop: 6, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                    Preencha se houver mais de um no mesmo endereço.
+                  </p>
                 </div>
 
                 <div>

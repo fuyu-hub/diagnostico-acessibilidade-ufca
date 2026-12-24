@@ -71,7 +71,7 @@ export default function EntrarGrupo() {
             <>
               <p className={styles.texto}>
                 <strong>{grupo.blocoAvaliado}</strong>
-                {grupo.ficha?.cidade && <><br /><IconMapPin size={14} aria-hidden="true" /> {grupo.ficha.cidade}</>}
+                {grupo.ficha?.cidade && <><br /><IconMapPin size={14} aria-hidden="true" /> {grupo.ficha.predio ? `${grupo.ficha.predio}, ` : ''}{grupo.ficha.cidade}</>}
               </p>
               <p className={styles.texto}>
                 Você vai preencher esta vistoria junto com o grupo. Suas respostas ficam salvas neste aparelho

@@ -13,6 +13,7 @@ const CHAVE_RASCUNHO = 'ufca:rascunhoNovaVistoria';
 const fichaVazia = () => ({
   nome: '',
   endereco: '',
+  predio: '',
   bairro: '',
   cidade: '',
   rede: '',
@@ -35,7 +36,7 @@ function lerRascunho() {
 }
 
 const fichaPreenchida = f => Boolean(
-  f.nome || f.endereco || f.bairro || f.cidade || f.rede || f.nivelEnsino.length || f.numAlunos ||
+  f.nome || f.endereco || f.predio || f.bairro || f.cidade || f.rede || f.nivelEnsino.length || f.numAlunos ||
   f.numPavimentos || f.dataTermino || f.horarioInicio || f.horarioTermino || f.avaliadores.some(a => a.trim())
 );
 
@@ -178,6 +179,22 @@ export default function NovaVistoria() {
                     value={form.endereco}
                     onChange={e => set('endereco', e.target.value)}
                   />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="label-secao" htmlFor="ficha-nova-predio">Bloco ou prédio (opcional)</label>
+                  <input
+                    id="ficha-nova-predio"
+                    type="text"
+                    maxLength={60}
+                    placeholder="Ex: Bloco A"
+                    value={form.predio}
+                    onChange={e => set('predio', e.target.value)}
+                    aria-describedby="ficha-nova-predio-ajuda"
+                  />
+                  <p id="ficha-nova-predio-ajuda" style={{ marginTop: 6, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                    Preencha se houver mais de um no mesmo endereço.
+                  </p>
                 </div>
 
                 <div>

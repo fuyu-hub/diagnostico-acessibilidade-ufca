@@ -32,14 +32,21 @@ function palavrasDoEndereco(r) {
     .filter(Boolean);
 }
 
+/** "Bloco A", "bl. A" e "a" são o mesmo prédio. */
+const chavePredio = r => normalizar(texto(r.ficha?.predio))
+  .replace(/[^a-z0-9]+/g, ' ').replace(/\b(bloco|bl|predio)\b/g, ' ').replace(/\s+/g, ' ').trim();
+
 /**
  * Identifica o local, ou `null` se não dá para afirmar que é o mesmo. Endereço sem número
- * ("Zona rural, s/n") não basta. Ano e pavimentos separam blocos de um mesmo endereço.
+ * ("Zona rural, s/n") não basta. Sem o bloco ou prédio informado, o ano de construção e os
+ * pavimentos ajudam a separar prédios de um mesmo endereço.
  */
 export function chaveLocal(r) {
   const palavras = palavrasDoEndereco(r);
   if (!palavras.some(p => /\d/.test(p))) return null;
-  return [palavras.join(' '), chaveCidade(r), texto(r.ficha?.anoConstrucao), texto(r.ficha?.numPavimentos)].join('|');
+  const predio = chavePredio(r);
+  const qual = predio ? ['predio', predio] : [texto(r.ficha?.anoConstrucao), texto(r.ficha?.numPavimentos)];
+  return [palavras.join(' '), chaveCidade(r), ...qual].join('|');
 }
 
 // Valores de um registro em cada dimensão, como { chave, rotulo }. Uma escola pode ter vários níveis.
@@ -85,11 +92,13 @@ export function maisRecentes(registros) {
 
 /** Pares que talvez sejam o mesmo local, escrito de outro jeito. Para conferência humana. */
 export function parecidos(registros) {
-  const dados = registros.map(r => ({ r, cidade: chaveCidade(r), palavras: new Set(palavrasDoEndereco(r)) }))
+  const dados = registros.map(r => ({ r, cidade: chaveCidade(r), predio: chavePredio(r), palavras: new Set(palavrasDoEndereco(r)) }))
     .filter(d => d.palavras.size > 0);
   const pares = [];
   dados.forEach((a, i) => dados.slice(i + 1).forEach(b => {
     if (a.cidade !== b.cidade) return;
+    // Blocos com nomes diferentes não são dúvida
+    if (a.predio && b.predio && a.predio !== b.predio) return;
     const comuns = [...a.palavras].filter(p => b.palavras.has(p)).length;
     if (comuns / (a.palavras.size + b.palavras.size - comuns) >= 0.6) pares.push([a.r, b.r]);
   }));
