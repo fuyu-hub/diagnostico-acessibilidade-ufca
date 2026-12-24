@@ -1,6 +1,6 @@
 # Painel da equipe
 
-Site separado do app para ver, baixar e excluir as vistorias da coleta. Usa o mesmo Firebase, com uma conta de administração.
+Site separado do app com a análise geral e as vistorias da coleta, para ver, baixar e excluir. Usa o mesmo Firebase, com uma conta de administração.
 
 ## Testar no computador
 

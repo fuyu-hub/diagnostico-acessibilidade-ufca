@@ -23,7 +23,7 @@ const COLUNAS_FIXAS = [
   ['naoAplica', d => d.resultado?.naoAplica],
 ];
 
-function celula(valor) {
+export function celula(valor) {
   let texto = valor === undefined || valor === null ? '' : String(valor);
   // Texto digitado que começa como fórmula não pode ser executado pelo Excel
   if (/^[=+\-@\t]/.test(texto) && !/^-?[\d,.]+$/.test(texto)) texto = `'${texto}`;

@@ -1,4 +1,4 @@
-import { calcularIndiceItens } from '../src/dados/classificacao';
+import { calcularIndiceItens } from '../src/dados/classificacao.js';
 
 // Qualquer aparelho pode enviar para a coleta: o que vem dela é tratado como texto, nunca como certo
 export const texto = v => (['string', 'number'].includes(typeof v) ? String(v) : Array.isArray(v) ? v.map(texto).join(', ') : '');
@@ -13,10 +13,13 @@ export function dataBr(valor) {
 
 export const localDe = r => texto(r.ficha?.endereco) || 'Endereço não informado';
 
+export const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+export const hoje = () => new Date().toLocaleDateString('sv-SE');
+
 export function filtrar(registros, busca) {
-  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const alvo = norm(busca.trim());
-  return registros.filter(r => norm(
+  const alvo = normalizar(busca.trim());
+  return registros.filter(r => normalizar(
     [r.ficha?.endereco, r.ficha?.bairro, r.ficha?.cidade, r.ficha?.rede, r.id].map(texto).join(' '),
   ).includes(alvo));
 }
