@@ -26,14 +26,22 @@ const exemplos = [
   ['Rua das Flores, 100', 'Centro', 'Crato, CE', 'Estadual', 2],
   ['Av. Principal, 2500', 'Triângulo', 'Juazeiro do Norte, CE', 'Municipal', 5],
   ['Rua Nova, 15', 'Lagoa Seca', 'Juazeiro do Norte, CE', 'Federal', 12],
+  // Mesmo local do primeiro, vistoriado de novo depois
+  ['R. das Flores, nº 100', 'Centro', 'Crato', 'Estadual', 4],
+  // Bloco mais novo no mesmo endereço, e um endereço escrito pela metade
+  ['Rua Nova, 15', 'Lagoa Seca', 'Juazeiro do Norte, CE', 'Federal', 3, '2020'],
+  ['Principal, 2500', 'Triângulo', 'Juazeiro do Norte', 'Municipal', 6],
+  // Sem número: nunca são tratados como o mesmo local
+  ['Zona rural, s/n', '', 'Barbalha, CE', 'Municipal', 2],
+  ['Zona rural, s/n', '', 'Barbalha, CE', 'Municipal', 3],
 ];
-for (const [n, [endereco, bairro, cidade, rede, ritmo]] of exemplos.entries()) {
+for (const [n, [endereco, bairro, cidade, rede, ritmo, anoConstrucao = '']] of exemplos.entries()) {
   await db.doc(`coleta/exemplo-${n + 1}`).set({
     uidAutor: 'aparelho-exemplo', enviadaEm: new Date(Date.UTC(2026, 11, 20 + n, 15)),
     versaoTermo: '3.0', versaoChecklist: '1.0', versaoApp: '0.7.0',
-    ficha: { endereco, bairro, cidade, rede, nivelEnsino: ['Ensino Médio'], numAlunos: '300', numPavimentos: '1', data: `2026-12-${20 + n}` },
+    ficha: { endereco, bairro, cidade, rede, nivelEnsino: n % 2 ? ['Fundamental', 'Médio'] : ['Médio'], numAlunos: '300', numPavimentos: '1', anoConstrucao, data: `2026-12-${20 + n}` },
     triagem: {}, resultado: {},
     respostas: Object.fromEntries(tecnicos.map((i, k) => [i.id, k % 7 === 0 ? 'nao_aplica' : k % ritmo === 0 ? 'nao_conforme' : 'conforme'])),
   });
 }
-console.log('Pronto: 3 vistorias fictícias; contas em painel/semear.mjs.');
+console.log('Pronto: 8 vistorias fictícias; contas em painel/semear.mjs.');

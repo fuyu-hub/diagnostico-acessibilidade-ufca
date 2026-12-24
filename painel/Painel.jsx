@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ehDaEquipe, observarSessao, sair } from './nuvem';
-import Coleta from './Coleta';
 import Entrar from './Entrar';
+import Equipe from './Equipe';
 
-/** Decide entre a entrada e a coleta. Só passa quem está cadastrado em `equipe`. */
+/** Decide entre a entrada e a área da equipe. Só passa quem está cadastrado em `equipe`. */
 export default function Painel() {
   const [estado, setEstado] = useState('verificando'); // verificando | fora | dentro
   const [aviso, setAviso] = useState('');
@@ -28,5 +28,5 @@ export default function Painel() {
   }), []);
 
   if (estado === 'verificando') return <p className="centro" role="status">Carregando…</p>;
-  return estado === 'dentro' ? <Coleta /> : <Entrar aviso={aviso} />;
+  return estado === 'dentro' ? <Equipe /> : <Entrar aviso={aviso} />;
 }

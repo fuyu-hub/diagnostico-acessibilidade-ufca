@@ -5,7 +5,7 @@ import { baixar, dataBr, indiceDe, localDe, texto } from './formato';
 
 const ROTULO = { conforme: 'Sim', nao_conforme: 'Não', nao_aplica: 'N/A' };
 
-export default function Vistoria({ registro, onVoltar, onExcluida }) {
+export default function Vistoria({ registro, voltarPara, onVoltar, onExcluida }) {
   const [soNao, setSoNao] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState('');
@@ -47,7 +47,7 @@ export default function Vistoria({ registro, onVoltar, onExcluida }) {
 
   return (
     <main>
-      <button type="button" className="texto" onClick={onVoltar}>← Todas as vistorias</button>
+      <button type="button" className="texto" onClick={onVoltar}>← Voltar para {voltarPara}</button>
       <h1 ref={titulo} tabIndex={-1}>{localDe(registro)}</h1>
       <p className="nota"><strong style={{ color: geral.corNota }}>{geral.notaFormatada}</strong> IAA geral, {geral.rotulo.toLowerCase()}</p>
 
