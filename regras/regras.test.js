@@ -60,7 +60,23 @@ describe('coleta para pesquisa', () => {
   it('não envia campo fora da lista, como fotos', () =>
     assertFails(setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana', { fotos: ['x'] }))));
 
-  it('não envia endereço na ficha', () =>
+  it('termo 3.0 leva endereço e data, montados pelo app', () =>
+    assertSucceeds(setDoc(doc(banco('ana'), 'coleta/v3'), {
+      ...montarCopiaPesquisa({
+        versaoChecklist: '1.0', consentimento: { aceito: true, versaoTermo: '3.0', dataAceite: '2026-12-23' },
+        instituicao: { nome: 'Escola A', endereco: 'Rua A', bairro: 'Centro', data: '2026-12-23', cidade: 'Crato', avaliadores: ['Ana'] },
+        dadosVistoria: { 1: { resposta: 'conforme' } },
+      }),
+      uidAutor: 'ana', enviadaEm: serverTimestamp(),
+    })));
+
+  it('nome da escola e de pessoas são recusados em qualquer termo', async () => {
+    for (const ficha of [{ nome: 'Escola A' }, { avaliadores: ['Ana'] }]) {
+      await assertFails(setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana', { versaoTermo: '3.0', ficha })));
+    }
+  });
+
+  it('termo 2.0 não envia endereço na ficha', () =>
     assertFails(setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana', { ficha: { endereco: 'Rua A' } }))));
 
   it('não envia em nome de outro aparelho', () =>
@@ -117,6 +133,14 @@ describe('participantes', () => {
 
   it('participante lê as cópias do grupo', () =>
     assertSucceeds(getDocs(collection(banco('ana'), `grupos/${CODIGO}/participantes`))));
+
+  it('sair marca a própria cópia, com o grupo aberto ou fechado, e mais nada', async () => {
+    await assertSucceeds(updateDoc(copia('ana', 'ana'), { saiuEm: serverTimestamp() }));
+    await updateDoc(doc(banco('ana'), `grupos/${CODIGO}`), { status: 'concluida' });
+    await assertSucceeds(updateDoc(copia('ana', 'ana'), { saiuEm: serverTimestamp() }));
+    await assertFails(updateDoc(copia('ana', 'ana'), { saiuEm: serverTimestamp(), respostas: { 1: {} } }));
+    await assertFails(updateDoc(copia('joao', 'ana'), { saiuEm: serverTimestamp() }));
+  });
 
   it('com o grupo concluído, ninguém grava', async () => {
     await updateDoc(doc(banco('ana'), `grupos/${CODIGO}`), { status: 'concluida' });

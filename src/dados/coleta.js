@@ -1,7 +1,8 @@
 // Coleta para pesquisa (Escopo 09, Etapa 4).
 //
 // Quando uma vistoria fica concluída, o app envia uma cópia reduzida para `coleta/{vistoriaId}`.
-// Sem fotos, nomes, nome da escola, endereço, bairro nem observações. Editar uma vistoria
+// Sem fotos, observações, nome da escola nem nomes de pessoas. Endereço e datas só vão nas
+// vistorias criadas com o termo 3.0 (consentimento.js). Editar uma vistoria
 // concluída gera uma nova versão, que substitui a anterior no servidor.
 //
 // A fila offline é a do próprio Firestore: a gravação feita sem internet fica guardada no
@@ -10,11 +11,12 @@
 
 import { ITENS_TECNICOS } from './checklist.js';
 import { calcularIndiceItens } from './classificacao.js';
-import { podeEnviarParaPesquisa } from './consentimento.js';
+import { podeEnviarLocal, podeEnviarParaPesquisa } from './consentimento.js';
 import { VERSAO_APP } from '../utilitarios/versaoApp.js';
 
 const CHAVE_ENVIOS = 'ufca:coleta:enviadas:v1';
 const CAMPOS_FICHA = ['cidade', 'rede', 'nivelEnsino', 'numAlunos', 'numPavimentos', 'anoConstrucao'];
+const CAMPOS_LOCAL = ['endereco', 'bairro', 'data', 'dataTermino', 'horarioInicio', 'horarioTermino'];
 const VALOR_TELA = { conforme: 'conforme', nao_conforme: 'nao-conforme', nao_aplica: 'nao-aplica' };
 
 /** Cópia reduzida de uma vistoria, só com os campos que a pesquisa pode receber. */
@@ -23,6 +25,11 @@ export function montarCopiaPesquisa(vistoria) {
   const ficha = {};
   for (const campo of CAMPOS_FICHA) {
     if (inst[campo] !== undefined) ficha[campo] = inst[campo];
+  }
+  if (podeEnviarLocal(vistoria)) {
+    for (const campo of CAMPOS_LOCAL) {
+      if (inst[campo]) ficha[campo] = String(inst[campo]).slice(0, 300);
+    }
   }
 
   const respostas = {};

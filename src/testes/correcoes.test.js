@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { entrarNoGrupo, iniciarSincronizacao, contarRetidas } from '../dados/sincronizacao.js';
+import { entrarNoGrupo, sairDoGrupo, iniciarSincronizacao, contarRetidas, fotosFaltando } from '../dados/sincronizacao.js';
 import { obterAutorLocal } from '../dados/identidade.js';
 import { anotarNaDivergencia, mesclarItem, opcoesDoItem, temDivergencia } from '../dados/mescla.js';
 import { enviarPendentes, estadoEnvio, precisaEnviar } from '../dados/coleta.js';
@@ -37,7 +37,8 @@ function nuvem({ grupo, docs = {}, uid = 'eu' }) {
       if (grupo.status === 'concluida') throw recusa();
       docs[caminho.split('/').pop()] = { ...docs[uid], ...dados };
     }),
-    updateDoc: async () => {},
+    deleteField: () => undefined,
+    updateDoc: vi.fn(async (caminho, dados) => { Object.assign(docs[uid], dados); }),
     onSnapshot: (ref, a, b) => { ouvintes.push({ ref, fn: typeof a === 'function' ? a : b }); return () => {}; },
   };
   const avisar = () => ouvintes.forEach(({ ref, fn }) => (ref.endsWith('participantes')
@@ -59,6 +60,23 @@ describe('Correções da auditoria', () => {
     const n = nuvem({ grupo: { status: 'aberta', vistoriaId: 'v1', criadoPor: 'outra' } });
     await entrarNoGrupo('c', 'João', n.conectar);
     expect(n.docs.eu.nome).toBe('João');
+  });
+
+  it('sair envia o que faltava, marca a cópia e não apaga as respostas', async () => {
+    const n = nuvem({ grupo: { status: 'aberta' }, docs: { eu: { nome: 'João', respostas: {} } } });
+    const v = { grupo: { codigo: 'c', nome: 'João' }, dadosVistoria: { 1: resposta('eu', 't1') } };
+    await sairDoGrupo(v, n.conectar);
+    expect(n.docs.eu).toMatchObject({ saiuEm: 'agora', respostas: { 1: { resposta: 'conforme' } } });
+  });
+
+  it('dá para sair com o grupo fechado, mesmo sem este aparelho saber que fechou', async () => {
+    const n = nuvem({ grupo: { status: 'concluida' }, docs: { eu: { nome: 'João', respostas: {} } } });
+    await sairDoGrupo({ grupo: { codigo: 'c', nome: 'João' }, dadosVistoria: { 1: resposta('eu', 't1') } }, n.conectar);
+    expect(n.docs.eu).toMatchObject({ saiuEm: 'agora', respostas: {} });
+  });
+
+  it('não espera fotos de quem saiu', () => {
+    expect(fotosFaltando({}, [{ nome: 'João', fotos: { 1: 2 }, saiu: true }])).toEqual([]);
   });
 
   it('conta só as respostas deste aparelho que não chegaram ao servidor', () => {

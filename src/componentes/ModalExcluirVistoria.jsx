@@ -79,8 +79,10 @@ export default function ModalExcluirVistoria({
           {grupo && (
             <p className={styles.mensagem}>
               {grupo.papel === 'participante'
-                ? 'Você sai do grupo neste aparelho. As respostas que já chegaram ao grupo continuam lá, e as que ainda não foram enviadas se perdem. Para voltar, use o mesmo link.'
-                : 'O grupo continua para as outras pessoas, mas só você pode fechá-lo e decidir divergências. Para voltar a ele, guarde o link antes de excluir.'}
+                ? grupo.fechado
+                  ? 'Você sai do grupo. As respostas que já chegaram continuam lá; as que estão só neste aparelho se perdem, e as fotos também.'
+                  : 'Você sai do grupo, e suas respostas continuam lá. As fotos que estão só neste aparelho se perdem: envie-as antes. Para voltar, use o mesmo link.'
+                : 'Você sai do grupo, que continua para as outras pessoas, mas só você pode fechá-lo e decidir divergências. Para voltar, guarde o link antes de excluir.'}
             </p>
           )}
 

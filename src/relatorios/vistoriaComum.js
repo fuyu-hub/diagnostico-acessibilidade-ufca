@@ -19,8 +19,8 @@ export const CATEGORIAS = [
 ];
 
 // secaoId do checklist.json -> índice em CATEGORIAS
-// (as seções 4 "Equipamentos de Uso Comum" e 12 "Rotas de Fuga" formam a última categoria)
-export const CATEGORIA_POR_SECAO = { 1: 0, 2: 1, 3: 2, 5: 3, 7: 4, 8: 5, 11: 6, 10: 7, 9: 8, 6: 9, 4: 10, 12: 10 };
+// (as 11 seções do app seguem a mesma ordem das categorias do modelo)
+export const CATEGORIA_POR_SECAO = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10 };
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 

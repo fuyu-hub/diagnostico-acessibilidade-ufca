@@ -17,7 +17,18 @@ service cloud.firestore {
       return valor is string && valor.size() <= max;
     }
 
-    // ---- Coleta para pesquisa: cópia reduzida, sem fotos, nomes, endereço ou observações ----
+    // ---- Coleta para pesquisa: cópia sem fotos, observações nem nomes. Endereço e
+    // datas só são aceitos com o termo 3.0; o 2.0 prometia não enviá-los ----
+
+    function fichaPesquisaValida(f, termo) {
+      let basicos = ['cidade', 'rede', 'nivelEnsino', 'numAlunos', 'numPavimentos', 'anoConstrucao'];
+      let local = ['endereco', 'bairro', 'data', 'dataTermino', 'horarioInicio', 'horarioTermino'];
+      return f is map
+        && (f.keys().hasOnly(basicos)
+            || (termo == '3.0' && f.keys().hasOnly(basicos.concat(local))))
+        && textoAte(f.get('endereco', ''), 300)
+        && textoAte(f.get('bairro', ''), 300);
+    }
 
     function copiaPesquisaValida() {
       let d = request.resource.data;
@@ -27,8 +38,7 @@ service cloud.firestore {
         && d.uidAutor == request.auth.uid
         && d.enviadaEm == request.time
         && textoAte(d.versaoTermo, 10)
-        && (!('ficha' in d) || (d.ficha is map && d.ficha.keys().hasOnly(
-              ['cidade', 'rede', 'nivelEnsino', 'numAlunos', 'numPavimentos', 'anoConstrucao'])))
+        && (!('ficha' in d) || fichaPesquisaValida(d.ficha, d.versaoTermo))
         && d.respostas is map && d.respostas.size() <= 400;
     }
 
@@ -79,7 +89,8 @@ service cloud.firestore {
 
         function copiaValida() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['nome', 'autor', 'entrouEm', 'ultimaSincronizacao', 'respostas', 'fotos'])
+          return d.keys().hasOnly(['nome', 'autor', 'entrouEm', 'ultimaSincronizacao', 'respostas', 'fotos', 'saiuEm'])
+            && (!('saiuEm' in d) || d.saiuEm is timestamp)
             && (!('fotos' in d) || (d.fotos is map && d.fotos.size() <= 400))
             && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 60
             && textoAte(d.autor, 64)
@@ -88,6 +99,10 @@ service cloud.firestore {
 
         allow read: if logado() && participante();
         allow create, update: if logado() && request.auth.uid == uid && grupoAberto() && copiaValida();
+        // Sair do grupo só marca a cópia, que continua lá para os outros. Vale também com o grupo fechado
+        allow update: if logado() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saiuEm'])
+          && request.resource.data.saiuEm == request.time;
       }
     }
   }

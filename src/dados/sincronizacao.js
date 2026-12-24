@@ -190,7 +190,7 @@ export async function entrarNoGrupo(codigo, nome, conectar, obterDadosLocais = (
   const anterior = await lerPropriaCopia(ref, fs);
   const locais = obterDadosLocais(grupoDoc.vistoriaId) || {};
   const respostas = aplicarCopiasRemotas(locais, [anterior?.respostas || {}]) || locais;
-  const copia = copiaDoParticipante(nome, respostas, fs, !anterior);
+  const copia = { ...copiaDoParticipante(nome, respostas, fs, !anterior), ...(anterior ? { saiuEm: fs.deleteField() } : {}) };
   await comPrazo(anterior
     ? fs.setDoc(ref, copia, { mergeFields: Object.keys(copia) })
     : fs.setDoc(ref, copia), SEM_INTERNET);
@@ -299,6 +299,7 @@ export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemo
               autor: dados.autor,
               fotos: dados.fotos || {},
               voce: d.id === uid,
+              saiu: Boolean(dados.saiuEm),
               ultimaSincronizacao: dados.ultimaSincronizacao?.toDate?.().toISOString() ?? null,
             };
           }),
@@ -368,20 +369,39 @@ export async function mudarStatusGrupo(codigo, status, conectar) {
   await comPrazo(fs.updateDoc(fs.doc(db, 'grupos', codigo), { status }), SEM_INTERNET);
 }
 
-/** Nome de quem deu uma resposta, pelos participantes do grupo. */
+/**
+ * Sai do grupo: envia o que faltar e marca a cópia, que some da lista mas continua valendo
+ * para os outros. Sem internet, a fila do Firestore leva a saída quando a conexão voltar.
+ */
+export async function sairDoGrupo(vistoria, conectar) {
+  const { db, fs, uid } = await conectar();
+  const ref = fs.doc(db, 'grupos', vistoria.grupo.codigo, 'participantes', uid);
+  const saida = { saiuEm: fs.serverTimestamp() };
+  if (vistoria.grupo.fechado) return fs.updateDoc(ref, saida);
+  const copia = { ...copiaDoParticipante(vistoria.grupo.nome, vistoria.dadosVistoria, fs), ...saida };
+  try {
+    return await fs.setDoc(ref, copia, { mergeFields: Object.keys(copia) });
+  } catch (err) {
+    // O grupo fechou sem este aparelho saber: ainda dá para marcar a saída
+    if (err?.code !== 'permission-denied') throw err;
+    return fs.updateDoc(ref, saida);
+  }
+}
+
+/** Nome de quem deu uma resposta, pelos participantes do grupo, inclusive quem já saiu. */
 export function nomeDoAutor(autor, participantes = [], autorLocal = obterAutorLocal()) {
   if (autor && autor === autorLocal) return 'Você';
   return participantes.find(p => p.autor === autor)?.nome || 'Outra pessoa';
 }
 
 /**
- * Itens com foto em outro aparelho que não chegou a este.
+ * Itens com foto em outro aparelho que não chegou a este. Quem saiu não tem mais as fotos para enviar.
  * @returns {{ itemId: string, nomes: string[] }[]}
  */
 export function fotosFaltando(dadosLocais = {}, participantes = []) {
   const faltando = {};
   for (const p of participantes) {
-    if (p.voce) continue;
+    if (p.voce || p.saiu) continue;
     for (const [id, n] of Object.entries(p.fotos || {})) {
       if (listarFotos(dadosLocais[id]).length < n) {
         (faltando[id] ||= []).push(p.nome);

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ITENS_POR_ID, ITENS_TECNICOS, TODOS_ITENS } from '../dados/checklist.js';
+import { ITENS_POR_ID, ITENS_TECNICOS, SECOES, TODOS_ITENS } from '../dados/checklist.js';
+import { CATEGORIAS, agruparItens } from '../relatorios/vistoriaComum.js';
 import DESCRICOES from '../dados/imagens.json';
 
 const orientacao = id => `${ITENS_POR_ID[id].dica} ${ITENS_POR_ID[id].comoAveriguar}`;
@@ -21,8 +22,8 @@ describe('Orientação dos itens', () => {
     expect(fora.map(i => i.id)).toEqual([]);
   });
 
-  it('4. Bica do bebedouro só aparece na seção de bebedouros', () => {
-    const fora = ITENS_TECNICOS.filter(i => /\bbica\b/i.test(`${i.dica} ${i.comoAveriguar}`) && i.secaoId !== 4);
+  it('4. Bica do bebedouro só aparece no grupo de bebedouros', () => {
+    const fora = ITENS_TECNICOS.filter(i => /\bbica\b/i.test(`${i.dica} ${i.comoAveriguar}`) && i.subgrupo !== 'Bebedouros');
     expect(fora.map(i => i.id)).toEqual([]);
   });
 
@@ -59,5 +60,18 @@ describe('Orientação dos itens', () => {
 
   it('7. Item de altura livre exibe a imagem de altura livre, não a de piso tátil', () => {
     expect(ITENS_POR_ID[5].imagem).toBe('altura_livre.svg');
+  });
+
+  it('10. As telas e os relatórios usam as mesmas 11 categorias, na mesma ordem', () => {
+    expect(SECOES).toHaveLength(11);
+    expect(SECOES.map(s => s.id)).toEqual(CATEGORIAS.map((_, i) => i + 1));
+    SECOES.forEach((s, i) => {
+      const nome = s.nome.replace(/^\d+\. /, '');
+      expect(nome.startsWith(CATEGORIAS[i].replace(/ \(.*/, ''))).toBe(true);
+    });
+
+    const grupos = agruparItens(ITENS_TECNICOS, SECOES);
+    expect(grupos.map(g => g.nome)).toEqual(CATEGORIAS);
+    expect(grupos.flatMap(g => g.itens.map(e => e.numero))).toEqual(ITENS_TECNICOS.map((_, i) => i + 1));
   });
 });

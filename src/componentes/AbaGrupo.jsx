@@ -157,7 +157,8 @@ export default function AbaGrupo({ vistoria }) {
   const estado = estadoGrupos?.[vistoria.vistoriaId];
   const link = linkDoGrupo(vistoria.grupo.codigo);
   const concluida = estado?.status ? estado.status === 'concluida' : Boolean(vistoria.grupo.fechado);
-  const participantes = estado?.participantes || [];
+  // Quem saiu some da lista, mas as respostas que deu continuam no grupo
+  const participantes = (estado?.participantes || []).filter(p => !p.saiu);
   const divergencias = listarDivergencias(vistoria.dadosVistoria);
   const faltando = fotosFaltando(vistoria.dadosVistoria, participantes);
   const semResposta = ITENS_TECNICOS.filter(i => !vistoria.respostas?.[i.id]?.valor).length;
@@ -288,7 +289,7 @@ export default function AbaGrupo({ vistoria }) {
 
       <h4 className={styles.subtitulo}>Participantes</h4>
       <ul className={styles.lista}>
-        {(estado?.participantes || []).map(p => (
+        {participantes.map(p => (
           <li key={p.uid} className={styles.participante}>
             <span>{p.nome}{p.voce ? ' (você)' : ''}</span>
             <span className={styles.quando}>{tempoRelativo(p.ultimaSincronizacao)}</span>

@@ -4,7 +4,9 @@
 // Cada vistoria nova guarda a ciência vigente; vistorias criadas antes do aviso,
 // quando o app dizia que os dados ficavam só no aparelho, nunca são enviadas.
 
-export const VERSAO_TERMO = '2.0';
+// 2.0: cópia sem endereço. 3.0: inclui endereço, bairro, datas e horários. Nomes nunca vão.
+export const VERSAO_TERMO = '3.0';
+const TERMOS_COM_ENVIO = ['2.0', '3.0'];
 const CHAVE = 'ufca:consentimento:v2';
 
 /** Ciência registrada neste aparelho para o termo atual, ou `null`. */
@@ -36,8 +38,13 @@ export function consentimentoParaNovaVistoria(decisao = lerConsentimento()) {
     : { aceito: false, versaoTermo: VERSAO_TERMO, dataAceite: null };
 }
 
-/** A vistoria foi criada depois da ciência deste termo. */
+/** A vistoria foi criada depois da ciência de um termo que prevê o envio. */
 export function podeEnviarParaPesquisa(vistoria) {
   const c = vistoria?.consentimento;
-  return Boolean(c?.aceito === true && c.dataAceite && c.versaoTermo === VERSAO_TERMO);
+  return Boolean(c?.aceito === true && c.dataAceite && TERMOS_COM_ENVIO.includes(c.versaoTermo));
+}
+
+/** Só o termo 3.0 autoriza enviar o endereço; o 2.0 prometia não enviá-lo. */
+export function podeEnviarLocal(vistoria) {
+  return podeEnviarParaPesquisa(vistoria) && vistoria.consentimento.versaoTermo === '3.0';
 }
