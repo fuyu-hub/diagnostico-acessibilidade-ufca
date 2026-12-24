@@ -1,0 +1,34 @@
+import { calcularIndiceItens } from '../src/dados/classificacao';
+
+// Qualquer aparelho pode enviar para a coleta: o que vem dela é tratado como texto, nunca como certo
+export const texto = v => (['string', 'number'].includes(typeof v) ? String(v) : Array.isArray(v) ? v.map(texto).join(', ') : '');
+
+/** AAAA-MM-DD ou ISO com hora → DD/MM/AAAA, no fuso de quem vê. */
+export function dataBr(valor) {
+  const v = texto(valor);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v.split('-').reverse().join('/');
+  const data = new Date(v);
+  return v && !Number.isNaN(data.getTime()) ? data.toLocaleDateString('pt-BR') : '';
+}
+
+export const localDe = r => texto(r.ficha?.endereco) || 'Endereço não informado';
+
+export function filtrar(registros, busca) {
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const alvo = norm(busca.trim());
+  return registros.filter(r => norm(
+    [r.ficha?.endereco, r.ficha?.bairro, r.ficha?.cidade, r.ficha?.rede, r.id].map(texto).join(' '),
+  ).includes(alvo));
+}
+
+export function indiceDe(itens, respostas) {
+  const lista = Object.fromEntries(Object.entries(respostas || {}).map(([id, r]) => [id, { valor: texto(r).replace('_', '-') }]));
+  return calcularIndiceItens(itens, lista);
+}
+
+export function baixar(nome, conteudo, tipo) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: nome });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

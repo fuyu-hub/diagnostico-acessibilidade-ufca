@@ -46,9 +46,11 @@ service cloud.firestore {
       allow read: if ehEquipe();
       allow create: if logado() && copiaPesquisaValida();
       allow update: if logado() && resource.data.uidAutor == request.auth.uid && copiaPesquisaValida();
+      // Pelo painel, para atender a pedidos de exclusão
+      allow delete: if ehEquipe();
     }
 
-    // Quem pode ler a coleta. Cadastrado à mão no console; o app não escreve aqui.
+    // Quem pode ler e excluir a coleta. Cadastrado à mão no console; o app não escreve aqui.
     match /equipe/{uid} {
       allow get: if logado() && request.auth.uid == uid;
     }

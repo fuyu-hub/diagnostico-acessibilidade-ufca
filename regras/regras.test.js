@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { montarCopiaPesquisa } from '../src/dados/coleta.js';
 
 let ambiente;
@@ -92,6 +92,19 @@ describe('coleta para pesquisa', () => {
     await assertFails(getDoc(doc(banco('ana'), 'coleta/v1')));
     await assertSucceeds(getDoc(doc(banco('coordenacao'), 'coleta/v1')));
   });
+});
+
+describe('painel', () => {
+  it('só a equipe lista e exclui a coleta; nem quem enviou exclui', async () => {
+    await setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana'));
+    await assertFails(getDocs(collection(banco('ana'), 'coleta')));
+    await assertFails(deleteDoc(doc(banco('ana'), 'coleta/v1')));
+    await assertSucceeds(getDocs(collection(banco('coordenacao'), 'coleta')));
+    await assertSucceeds(deleteDoc(doc(banco('coordenacao'), 'coleta/v1')));
+  });
+
+  it('ninguém se cadastra na equipe', () =>
+    assertFails(setDoc(doc(banco('ana'), 'equipe/ana'), {})));
 });
 
 describe('grupos', () => {

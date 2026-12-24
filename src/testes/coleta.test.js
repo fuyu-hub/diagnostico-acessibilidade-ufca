@@ -97,6 +97,11 @@ describe('Coleta para pesquisa', () => {
     expect(precisaEnviar(vistoria())).toBe(false);
   });
 
+  it('planilha não deixa texto digitado virar fórmula no Excel', () => {
+    const csv = coletaParaCsv([{ id: 'v1', enviadaEm: 'x', ficha: { endereco: '=HYPERLINK(1)' }, respostas: {} }]);
+    expect(csv).toContain(";'=HYPERLINK(1);");
+  });
+
   it('planilha tem uma linha por vistoria e uma coluna por item', () => {
     const csv = coletaParaCsv([{ id: 'v1', enviadaEm: 'x', ...montarCopiaPesquisa(vistoria()) }]);
     const [cabecalho, linha] = csv.replace('﻿', '').trim().split('\r\n');
