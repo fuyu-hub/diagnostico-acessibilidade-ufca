@@ -308,7 +308,14 @@ export function iniciarSincronizacao({ codigo, conectar, obterLocal, aplicarRemo
       }, err => emitir({ erro: err.code || err.message })));
 
       cancelar.push(fs.onSnapshot(fs.doc(db, 'grupos', codigo), snap => {
-        if (!snap.exists()) return;
+        if (!snap.exists()) {
+          // Grupos parados há meses são apagados do servidor (scripts/drive/Manutencao.gs)
+          if (snap.metadata?.fromCache === false) {
+            emitir({ status: 'concluida', apagado: true, erro: null });
+            aoMudarFechamento?.(true);
+          }
+          return;
+        }
         const g = snap.data();
         const responsavel = g.criadoPor === uid;
         const passouAAberta = g.status === 'aberta' && estado.status !== 'aberta';

@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "test:regras": "firebase emulators:exec --only firestore --project demo-rota \"vitest run --config vitest.regras.config.js\"",
     "regras:publicar": "firebase deploy --only firestore:rules,firestore:indexes",
+    "backup:restaurar": "node scripts/restaurar-backup.mjs",
     "coleta:exportar": "node scripts/exportar-coleta.mjs",
     "emuladores": "firebase emulators:start --only auth,firestore --project demo-rota",
     "dev:emulador": "vite --mode emulador --host 127.0.0.1",

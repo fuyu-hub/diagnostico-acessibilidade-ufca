@@ -98,6 +98,40 @@ export async function enviarImagem(extensao, base64) {
   return nome;
 }
 
+// ---------- Cópias de segurança ----------
+
+export async function lerUltimoBackup() {
+  const d = await getDocFromServer(doc(db, 'sistema', 'backup'));
+  return d.exists() ? { feitoEm: emIso(d.data().feitoEm), vistorias: d.data().vistorias } : null;
+}
+
+const RAIZ = env.VITE_FIREBASE_EMULADOR === '1' ? `http://127.0.0.1:${Number(env.VITE_FIREBASE_EMULADOR_PORTA) || 8080}` : 'https://firestore.googleapis.com';
+
+/** Mesmo arquivo do backup semanal (scripts/drive/Manutencao.gs), lido por scripts/restaurar-backup.mjs. */
+export async function baixarTudo() {
+  // Pela API direta, os campos já vêm no formato original, com o tipo de cada um
+  const token = await auth.currentUser.getIdToken();
+  const ler = async caminho => {
+    const r = await fetch(`${RAIZ}/v1/projects/${env.VITE_FIREBASE_PROJECT_ID}/databases/(default)/documents/${caminho}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Leitura recusada (${r.status}).`);
+    return r.json();
+  };
+  const documentos = {};
+  const guardar = d => { if (d) documentos[d.name.split('/').slice(-2).join('/')] = d.fields || {}; };
+  for (const [colecao, porPagina] of [['coleta', 300], ['checklist_versoes', 20], ['checklist_imagens', 20]]) {
+    let pagina = '';
+    do {
+      const r = await ler(`${colecao}?pageSize=${porPagina}${pagina && `&pageToken=${encodeURIComponent(pagina)}`}`);
+      (r?.documents ?? []).forEach(guardar);
+      pagina = r?.nextPageToken ?? '';
+    } while (pagina);
+  }
+  guardar(await ler('checklist_publicado/atual'));
+  guardar(await ler('checklist_rascunho/atual'));
+  return { formato: 'backup-caminho-acessivel', versao: 1, criadoEm: new Date().toISOString(), documentos };
+}
+
 export async function lerImagem(nome) {
   const d = await getDocFromServer(doc(db, 'checklist_imagens', nome));
   return d.exists() ? d.data().dados : null;

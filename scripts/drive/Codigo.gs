@@ -7,13 +7,15 @@ const PASTA_ID = '1xPMVYD3jiPAR4jEhGU4Pe_i3v6cJHBzX';
 const POR_VEZ = 20;
 const ROTULO = { conforme: 'Sim', nao_conforme: 'Não', nao_aplica: 'N/A' };
 
-/** Autoriza, agenda uma cópia a cada 15 minutos e já faz a primeira. */
+/** Autoriza, agenda as tarefas e já faz a primeira cópia e o primeiro backup. Pode ser executada de novo. */
 function instalar() {
   ScriptApp.getProjectTriggers()
-    .filter(t => t.getHandlerFunction() === 'copiarParaDrive')
+    .filter(t => ['copiarParaDrive', 'manutencaoSemanal'].includes(t.getHandlerFunction()))
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('copiarParaDrive').timeBased().everyMinutes(15).create();
-  console.log('Pronto: novas vistorias serão copiadas a cada 15 minutos.');
+  ScriptApp.newTrigger('manutencaoSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
+  console.log('Pronto: vistorias novas a cada 15 minutos; backup e limpeza aos domingos.');
+  fazerBackup();
   copiarParaDrive();
 }
 
