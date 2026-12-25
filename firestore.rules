@@ -85,6 +85,26 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/checklist_versoes/$(request.resource.data.versao));
     }
 
+    // Imagem enviada pelo painel. O nome é único e ela nunca muda: versões antigas podem usá-la
+    match /checklist_imagens/{nome} {
+      allow get: if true;
+      allow create: if ehEquipe()
+        && nome.matches('^p-[a-z0-9-]+[.](svg|webp)$')
+        && request.resource.data.keys().hasOnly(['dados', 'criadaEm'])
+        && textoAte(request.resource.data.dados, 420000)
+        && request.resource.data.criadaEm == request.time;
+    }
+
+    // Edição ainda não publicada. A revisão impede uma aba de apagar o trabalho de outra
+    match /checklist_rascunho/atual {
+      allow read, delete: if ehEquipe();
+      allow create, update: if ehEquipe()
+        && request.resource.data.keys().hasOnly(['conteudo', 'base', 'revisao', 'salvoEm'])
+        && textoAte(request.resource.data.conteudo, 900000)
+        && request.resource.data.revisao == (resource == null ? 1 : resource.data.revisao + 1)
+        && request.resource.data.salvoEm == request.time;
+    }
+
     // ---- Vistoria em grupo. O código do grupo é o segredo do link: ler exige sabê-lo,
     // e listar grupos é proibido. ----
 

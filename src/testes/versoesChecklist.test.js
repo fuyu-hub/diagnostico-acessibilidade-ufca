@@ -64,7 +64,7 @@ describe('Versões publicadas do checklist', () => {
     const docs = publicar('1.1');
     docs['checklist_versoes/1.1'].conteudo = JSON.stringify({ secoes: [], itens: [] });
     await expect(V.buscarVersaoPublicada({ ler: servidor(docs).ler, guarda })).rejects.toThrow(/inválido/);
-    expect(await V.buscarVersaoPublicada({ ler: servidor(publicar('2.0', { formato: 2 })).ler, guarda })).toBeNull();
+    expect(await V.buscarVersaoPublicada({ ler: servidor(publicar('2.0', { formato: 99 })).ler, guarda })).toBeNull();
     expect(C.checklistAtual().versao).toBe('1.0');
     expect(guarda.m.size).toBe(0);
   });
@@ -78,6 +78,24 @@ describe('Versões publicadas do checklist', () => {
     expect(s.pedidos).toHaveLength(1);
     expect(C.checklistDaVistoria(v).TODOS_ITENS).toHaveLength(1);
     expect(C.checklistAtual().versao).toBe('1.0');
+  });
+
+  it('imagem do painel é baixada com a versão, guardada e tentada de novo se falhar', async () => {
+    const { escolherIlustracao } = await import('../dados/ilustracoes.js');
+    const docs = publicar('1.1', { formato: 2 });
+    const c = conteudo();
+    c.itens[0].imagem = 'p-abc.webp';
+    docs['checklist_versoes/1.1'].conteudo = JSON.stringify(c);
+    const guarda = guardaDeMentira();
+    await V.buscarVersaoPublicada({ ler: servidor(docs).ler, guarda });
+    expect(C.checklistAtual().versao).toBe('1.1');
+    expect(escolherIlustracao('p-abc.webp', true)).toBeNull();
+
+    docs['checklist_imagens/p-abc.webp'] = { dados: 'QUJD' };
+    await V.buscarVersaoPublicada({ ler: servidor(docs).ler, guarda });
+    expect(escolherIlustracao('p-abc.webp', true).src).toBe('data:image/webp;base64,QUJD');
+    expect(guarda.m.get('imagem:p-abc.webp')).toBe('QUJD');
+    expect(escolherIlustracao('rota_acessivel.svg', true).src).toBe('/imagens/rota_acessivel.svg');
   });
 
   it('versão com nome estranho não vira endereço de busca', async () => {

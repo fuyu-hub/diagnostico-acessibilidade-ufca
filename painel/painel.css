@@ -99,3 +99,60 @@ dialog h2 { margin-top: 0; }
 dialog p { margin-bottom: 12px; }
 dialog .ferramentas { justify-content: flex-end; margin-bottom: 0; }
 dialog::backdrop { background: var(--overlay); }
+
+/* ---------- Edição do checklist ---------- */
+textarea { font: inherit; width: 100%; padding: 10px 14px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border-stronger); border-radius: 10px; resize: vertical; }
+h3 { font-size: 1rem; margin: 24px 0 8px; }
+.atencao > :not(:last-child) { margin-bottom: 8px; }
+.atencao ul { padding-left: 20px; }
+
+.colunas { display: grid; grid-template-columns: 300px 1fr; gap: 40px; margin-top: 24px; align-items: start; }
+.colunas > nav { position: sticky; top: 16px; }
+.secoes { list-style: none; padding: 0; margin-bottom: 16px; }
+.secoes button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px; color: var(--text-primary); border-radius: 8px; }
+.secoes [aria-current] { background: var(--surface-3); box-shadow: inset 4px 0 var(--accent); }
+.cabecalho-secao { display: flex; align-items: center; gap: 12px; }
+.cabecalho-secao > :first-child { flex: 1; margin: 0; }
+.grupo { margin-top: 32px; }
+.setas { display: inline-flex; gap: 4px; }
+.setas button { width: 44px; padding: 0; }
+.perguntas { list-style: none; padding: 0; }
+.perguntas li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.perguntas li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.perguntas .texto { font-weight: 400; color: var(--text-primary); }
+.perguntas .texto strong { color: var(--accent-text); margin-right: 6px; }
+.resumo-versao { display: block; white-space: pre-line; }
+
+.edicao { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; }
+.campos { display: grid; gap: 20px; max-width: 720px; }
+.campos label:not(.opcao) { display: grid; gap: 6px; font-weight: 600; }
+.campos label > * { font-weight: 400; }
+.campos select, .campos label > input:not([type='checkbox']) { width: 100%; }
+fieldset { border: 0; border-top: 1px solid var(--border); padding: 20px 0 0; display: grid; gap: 16px; min-width: 0; }
+legend { font-weight: 700; padding-right: 12px; }
+.escolhida { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.miniatura { width: 100%; max-width: 420px; background: #fff; border-radius: 10px; }
+.edicao .ferramentas { margin: 0; }
+.ferramentas button.principal { min-height: 44px; }
+
+.edicao aside { position: sticky; top: 16px; }
+.edicao aside h3 { margin-top: 0; }
+.celular { display: grid; gap: 10px; padding: 20px; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 28px; overflow-wrap: anywhere; }
+.celular .pergunta { font-size: 1.125rem; font-weight: 600; white-space: pre-line; }
+.celular img { width: 100%; background: #fff; border-radius: 10px; }
+.respostas { display: grid; gap: 8px; }
+.respostas span { padding: 12px 16px; border: 1px solid var(--border-strong); border-radius: 12px; }
+.abas { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.abas [aria-pressed='true'] { box-shadow: inset 0 -3px var(--accent); border-radius: 0; }
+.celular .apoio { white-space: pre-line; }
+
+.diferencas { padding-left: 20px; display: grid; gap: 6px; }
+.diferencas + *, details + .campos, .editor section > .campos { margin-top: 24px; }
+.editor dd { white-space: pre-line; }
+.editor details dl { grid-template-columns: 1fr 1fr; padding: 0 0 16px 20px; }
+
+@media (max-width: 900px) {
+  .colunas, .edicao { grid-template-columns: 1fr; }
+  .colunas > nav, .edicao aside { position: static; }
+  .editor details dl { grid-template-columns: 1fr; }
+}

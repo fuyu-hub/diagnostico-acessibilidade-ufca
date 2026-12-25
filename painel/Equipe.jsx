@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { listarColeta, sair } from './nuvem';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { registrarChecklist, temChecklist } from '../src/dados/checklist';
+import { lerVersoes, listarColeta, sair } from './nuvem';
 import Analise from './Analise';
 import Coleta from './Coleta';
+import Checklist from './editor/Checklist';
 import Vistoria from './Vistoria';
 
-const ABAS = { analise: 'Análise', vistorias: 'Vistorias' };
+const ABAS = { analise: 'Análise', vistorias: 'Vistorias', checklist: 'Checklist' };
 
 /** Área de quem entrou: carrega a coleta uma vez e a divide entre as telas. */
 export default function Equipe() {
@@ -14,8 +16,16 @@ export default function Equipe() {
   const [abertaId, setAbertaId] = useState(null);
   const [aviso, setAviso] = useState('');
 
-  const carregar = useCallback(() => listarColeta().then(
-    lista => { setRegistros(lista); setErro(''); },
+  // Mudanças ainda não salvas no editor: sair da tela as perderia
+  const sairDoEditor = useRef(() => true);
+
+  // As versões vêm antes: a nota de cada vistoria depende das perguntas da versão dela
+  const carregar = useCallback(() => Promise.all([listarColeta(), lerVersoes()]).then(
+    ([lista, { versoes }]) => {
+      versoes.forEach(v => registrarChecklist(v.conteudo, v.versao));
+      setRegistros(lista);
+      setErro('');
+    },
     () => setErro('Não foi possível carregar as vistorias. Verifique a internet e tente de novo.'),
   ), []);
 
@@ -24,6 +34,7 @@ export default function Equipe() {
   const aberta = registros?.find(r => r.id === abertaId);
 
   function irPara(destino) {
+    if (aba === 'checklist' && destino !== aba && !sairDoEditor.current()) return;
     setAba(destino);
     setAbertaId(null);
     setAviso('');
@@ -36,12 +47,14 @@ export default function Equipe() {
   }
 
   let tela;
-  if (aberta) {
+  if (aba === 'checklist') {
+    tela = <Checklist podeSair={sairDoEditor} />;
+  } else if (aberta) {
     tela = <Vistoria registro={aberta} voltarPara={ABAS[aba]} onVoltar={() => setAbertaId(null)} onExcluida={aoExcluir} />;
   } else if (!registros) {
     tela = <main>{!erro && <p role="status">Carregando…</p>}</main>;
   } else if (aba === 'analise') {
-    tela = <Analise registros={registros} onAbrir={setAbertaId} />;
+    tela = <Analise registros={registros.filter(temChecklist)} onAbrir={setAbertaId} />;
   } else {
     tela = <Coleta registros={registros} aviso={aviso} onAbrir={id => { setAviso(''); setAbertaId(id); }} />;
   }
@@ -56,8 +69,8 @@ export default function Equipe() {
             <button key={id} type="button" className="texto" aria-current={aba === id ? 'page' : undefined} onClick={() => irPara(id)}>{nome}</button>
           ))}
         </nav>
-        <button type="button" onClick={carregar}>Atualizar</button>
-        <button type="button" onClick={sair}>Sair</button>
+        {aba !== 'checklist' && <button type="button" onClick={carregar}>Atualizar</button>}
+        <button type="button" onClick={() => { if (sairDoEditor.current()) sair(); }}>Sair</button>
       </header>
       {erro && <p role="alert" className="erro faixa-erro">{erro}</p>}
       {tela}

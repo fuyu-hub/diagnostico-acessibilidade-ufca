@@ -415,7 +415,7 @@ export default function ItemChecklist() {
   const aguardaDecisao = vistoria.grupo?.papel === 'participante' && temDivergencia(vistoria.dadosVistoria?.[item.id]);
   const bloqueado = bloqueadoPorTriagem || aguardaDecisao;
 
-  const descricaoImagem = item.imagem ? (DESCRICOES_IMAGENS[item.imagem] || item.subgrupo || 'Referência NBR 9050') : '';
+  const descricaoImagem = item.imagem ? (item.descricaoImagem || DESCRICOES_IMAGENS[item.imagem] || item.subgrupo || 'Referência NBR 9050') : '';
   // Quadrada no celular e em pé; deitada nas telas de duas colunas (src/dados/ilustracoes.js)
   const ilustracao = escolherIlustracao(item.imagem, duasColunas);
   const imagemSrc = ilustracao?.src || null;

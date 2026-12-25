@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getDocsFromServer, getFirestore, orderBy, query,
+  runTransaction, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 
 const env = import.meta.env;
@@ -22,7 +23,7 @@ const db = getFirestore(app);
 
 if (env.VITE_FIREBASE_EMULADOR === '1') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  connectFirestoreEmulator(db, '127.0.0.1', Number(env.VITE_FIREBASE_EMULADOR_PORTA) || 8080);
 }
 
 export const observarSessao = fn => onAuthStateChanged(auth, fn);
@@ -43,3 +44,61 @@ export async function listarColeta() {
 }
 
 export const excluirDaColeta = id => deleteDoc(doc(db, 'coleta', id));
+
+// ---------- Checklist: versões, rascunho e imagens ----------
+
+const emIso = t => t?.toDate?.().toISOString() ?? '';
+const refAtual = doc(db, 'checklist_publicado', 'atual');
+const refRascunho = doc(db, 'checklist_rascunho', 'atual');
+
+/** Versões publicadas, com o conteúdo, e qual está valendo (`null` se só existe a 1.0 do app). */
+export async function lerVersoes() {
+  const [atual, { docs }] = await Promise.all([getDocFromServer(refAtual), getDocsFromServer(collection(db, 'checklist_versoes'))]);
+  return {
+    atual: atual.exists() ? atual.data().versao : null,
+    versoes: docs.map(d => ({ ...d.data(), conteudo: JSON.parse(d.data().conteudo), publicadaEm: emIso(d.data().publicadaEm) })),
+  };
+}
+
+export async function lerRascunho() {
+  const d = await getDocFromServer(refRascunho);
+  return d.exists() ? { ...d.data(), conteudo: JSON.parse(d.data().conteudo), salvoEm: emIso(d.data().salvoEm) } : null;
+}
+
+/** Outra aba salvou antes: seguir apagaria o que ela fez. */
+export class Conflito extends Error {}
+
+/** Grava por cima da revisão que esta aba conhece (0: ainda não há rascunho) e devolve a nova. */
+export const salvarRascunho = (conteudo, base, revisao) => runTransaction(db, async t => {
+  const d = await t.get(refRascunho);
+  if ((d.exists() ? d.data().revisao : 0) !== revisao) throw new Conflito();
+  t.set(refRascunho, { conteudo: JSON.stringify(conteudo), base, revisao: revisao + 1, salvoEm: serverTimestamp() });
+  return revisao + 1;
+});
+
+export const descartarRascunho = () => deleteDoc(refRascunho);
+
+/**
+ * Publica uma versão e aponta os apps para ela, tudo ou nada. `esperada` é a versão que valia
+ * quando quem edita comparou as mudanças; `null` se nenhuma.
+ */
+export const publicarVersao = ({ versao, formato, conteudo, resumo, esperada, apagarRascunho }) => runTransaction(db, async t => {
+  const atual = await t.get(refAtual);
+  if ((atual.exists() ? atual.data().versao : null) !== esperada) throw new Conflito();
+  const dados = { versao, formato, resumo, publicadaEm: serverTimestamp() };
+  const historico = [{ versao, resumo, publicadaEm: new Date().toISOString() }, ...(atual.data()?.historico ?? [])].slice(0, 100);
+  t.set(doc(db, 'checklist_versoes', versao), { ...dados, conteudo: JSON.stringify(conteudo) });
+  t.set(refAtual, { ...dados, historico });
+  if (apagarRascunho) t.delete(refRascunho);
+});
+
+export async function enviarImagem(extensao, base64) {
+  const nome = `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${extensao}`;
+  await setDoc(doc(db, 'checklist_imagens', nome), { dados: base64, criadaEm: serverTimestamp() });
+  return nome;
+}
+
+export async function lerImagem(nome) {
+  const d = await getDocFromServer(doc(db, 'checklist_imagens', nome));
+  return d.exists() ? d.data().dados : null;
+}

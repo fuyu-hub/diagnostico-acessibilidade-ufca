@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { ehImagemPropria, imagemPublicada } from './imagensPublicadas.js';
 
 /**
  * Duas versões de cada ilustração (decisão de 07/11/2026):
@@ -88,6 +89,11 @@ export const CONSULTA_DUAS_COLUNAS = '(min-width: 900px) and (min-aspect-ratio: 
 /** Escolhe a versão da ilustração para o layout atual. */
 export function escolherIlustracao(arquivo, duasColunas) {
   if (!arquivo) return null;
+  // Enviada pelo painel: uma só, para os dois layouts. Se ainda não baixou, a tela segue sem ela
+  if (ehImagemPropria(arquivo)) {
+    const src = imagemPublicada(arquivo);
+    return src ? { src, ...DEITADA } : null;
+  }
   if (!duasColunas && ILUSTRACOES_QUADRADAS.has(arquivo)) {
     return { src: `/imagens/quadradas/${arquivo}`, ...QUADRADA };
   }
