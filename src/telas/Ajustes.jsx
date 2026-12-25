@@ -5,10 +5,13 @@ import {
   IconListCheck, IconPlayerPlayFilled, IconPlayerStopFilled, IconDeviceMobile, IconRefresh,
   IconChartDots,
 } from '@tabler/icons-react';
+import MudancasChecklist from '../componentes/MudancasChecklist';
 import TermoPesquisa, { RESUMO_PESQUISA } from '../componentes/TermoPesquisa';
 import Topbar from '../componentes/Topbar';
 import ModalConflito from '../componentes/ModalConflito';
 import { lerArquivoImportacao } from '../dados/exportacao';
+import { checklistAtual } from '../dados/checklist';
+import { historicoDoChecklist } from '../dados/versoesChecklist';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
 import {
@@ -474,6 +477,24 @@ export default function Ajustes() {
                 </p>
               )}
             </div>
+          </section>
+
+          <section className={styles.secaoCard} aria-labelledby="titulo-checklist">
+            <div className={styles.secaoInfo}>
+              <h2 id="titulo-checklist" className={styles.secaoTitulo}>
+                <IconListCheck size={20} color="var(--accent)" aria-hidden="true" />
+                <span>Checklist</span>
+              </h2>
+              <p className={styles.secaoDesc}>
+                Versão {checklistAtual().versao}, usada em vistorias novas. As já criadas continuam na versão em que começaram.
+              </p>
+            </div>
+            {historicoDoChecklist().length > 0 && (
+              <details className={styles.secaoDesc}>
+                <summary style={{ padding: '12px 0', cursor: 'pointer', fontWeight: 600, color: 'var(--accent-text)' }}>Ver o que mudou</summary>
+                <MudancasChecklist mudancas={historicoDoChecklist()} />
+              </details>
+            )}
           </section>
 
           {/* Card da pesquisa: só informa. O envio é obrigatório (Escopo 09) */}

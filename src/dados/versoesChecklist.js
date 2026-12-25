@@ -1,6 +1,6 @@
 // Versões do checklist publicadas pela equipe (Escopo 10, etapa 2b).
 //
-//   checklist_publicado/atual    versao, formato, resumo, publicadaEm
+//   checklist_publicado/atual    versao, formato, resumo, publicadaEm, historico (da mais nova à mais antiga)
 //   checklist_versoes/{versao}   conteudo (JSON em texto), que nunca muda depois de publicado
 //
 // O app lê só o `atual`, pequeno, e baixa o conteúdo quando a versão é nova. O que foi baixado fica
@@ -16,6 +16,11 @@ export const FORMATO = 1;
 const CHAVE_ATUAL = 'atual';
 const PREFIXO = 'versao:';
 const versaoValida = v => typeof v === 'string' && /^\d+\.\d+$/.test(v);
+
+let publicacao = null;
+
+/** O que a equipe publicou por último e este aparelho já usa; `null` se ainda é a versão do app. */
+export const publicacaoAtual = () => publicacao;
 
 let banco = null;
 const armazem = {
@@ -44,7 +49,10 @@ export async function carregarVersoesGuardadas(guarda = armazem) {
       }
     }
     const atual = await guarda.ler(CHAVE_ATUAL);
-    if (atual) definirChecklistAtual(atual.versao);
+    if (atual && temChecklist({ versaoChecklist: atual.versao })) {
+      definirChecklistAtual(atual.versao);
+      publicacao = atual;
+    }
   } catch (err) {
     console.warn('Não foi possível ler as versões guardadas do checklist:', err);
   }
@@ -79,6 +87,41 @@ export async function buscarVersaoPublicada({ ler = lerDocumentoPublico, guarda 
   if (!atual || atual.formato > FORMATO || atual.versao === checklistAtual().versao) return null;
   await garantirVersao(atual.versao, { ler, guarda });
   definirChecklistAtual(atual.versao);
+  publicacao = atual;
   await guarda.gravar(CHAVE_ATUAL, atual).catch(err => console.warn('Versão atual do checklist não guardada:', err));
   return atual;
+}
+
+// ---------- Aviso de mudanças ----------
+
+const CHAVE_VISTO = 'ufca:checklistVisto:v1';
+
+/** Mudanças publicadas, da mais nova à mais antiga: [{ versao, resumo, publicadaEm }]. */
+export function historicoDoChecklist(atual = publicacao) {
+  if (!atual) return [];
+  const lista = Array.isArray(atual.historico) ? atual.historico.filter(h => h?.versao) : [];
+  return lista.length > 0 ? lista : [atual];
+}
+
+/** O que mudou depois da última versão que a pessoa viu. */
+export function novidadesDesde(visto, atual = publicacao) {
+  const historico = historicoDoChecklist(atual);
+  const posicao = historico.findIndex(h => h.versao === visto);
+  return posicao === -1 ? historico : historico.slice(0, posicao);
+}
+
+export function lerVersaoVista() {
+  try {
+    return localStorage.getItem(CHAVE_VISTO);
+  } catch {
+    return null;
+  }
+}
+
+export function registrarVersaoVista(versao) {
+  try {
+    localStorage.setItem(CHAVE_VISTO, versao);
+  } catch (err) {
+    console.warn('Não foi possível registrar o aviso do checklist:', err);
+  }
 }

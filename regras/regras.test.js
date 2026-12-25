@@ -129,7 +129,7 @@ describe('checklist publicado', () => {
     const db = banco(quem);
     const lote = writeBatch(db);
     lote.set(doc(db, `checklist_versoes/${versao}`), { ...base(versao), conteudo: '{}', ...extra });
-    lote.set(doc(db, 'checklist_publicado/atual'), base(versao));
+    lote.set(doc(db, 'checklist_publicado/atual'), { ...base(versao), historico: [{ versao, resumo: 'Mudou', publicadaEm: '2026-12-24T10:00:00.000Z' }] });
     return lote.commit();
   };
 
@@ -153,7 +153,7 @@ describe('checklist publicado', () => {
   });
 
   it('recusa versão inexistente, a 1.0, nome estranho e conteúdo grande demais', async () => {
-    await assertFails(setDoc(doc(banco('coordenacao'), 'checklist_publicado/atual'), base('9.9')));
+    await assertFails(setDoc(doc(banco('coordenacao'), 'checklist_publicado/atual'), { ...base('9.9'), historico: [] }));
     await assertFails(publicar('coordenacao', '1.0'));
     await assertFails(publicar('coordenacao', 'nova'));
     await assertFails(publicar('coordenacao', '1.1', { conteudo: 'x'.repeat(900001) }));
