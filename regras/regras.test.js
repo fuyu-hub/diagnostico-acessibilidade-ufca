@@ -160,6 +160,35 @@ describe('checklist publicado', () => {
   });
 });
 
+describe('edição do checklist', () => {
+  const rascunho = (quem, revisao) => setDoc(doc(banco(quem), 'checklist_rascunho/atual'), { conteudo: '{}', base: '1.0', revisao, salvoEm: serverTimestamp() });
+  const imagem = (quem, nome, dados = 'QUJD') => setDoc(doc(banco(quem), `checklist_imagens/${nome}`), { dados, criadaEm: serverTimestamp() });
+
+  it('só a equipe lê e grava o rascunho', async () => {
+    await assertFails(rascunho('ana', 1));
+    await assertSucceeds(rascunho('coordenacao', 1));
+    await assertFails(getDoc(doc(banco('ana'), 'checklist_rascunho/atual')));
+    await assertFails(getDoc(doc(banco(null), 'checklist_rascunho/atual')));
+    await assertSucceeds(deleteDoc(doc(banco('coordenacao'), 'checklist_rascunho/atual')));
+  });
+
+  it('o rascunho só avança uma revisão por vez', async () => {
+    await assertFails(rascunho('coordenacao', 5));
+    await rascunho('coordenacao', 1);
+    await assertSucceeds(rascunho('coordenacao', 2));
+    await assertFails(rascunho('coordenacao', 2));
+  });
+
+  it('imagem: equipe envia, todos leem, ninguém troca', async () => {
+    await assertFails(imagem('ana', 'p-a1.webp'));
+    await assertSucceeds(imagem('coordenacao', 'p-a1.webp'));
+    await assertSucceeds(getDoc(doc(banco(null), 'checklist_imagens/p-a1.webp')));
+    await assertFails(imagem('coordenacao', 'p-a1.webp', 'REVG'));
+    await assertFails(imagem('coordenacao', 'rota_acessivel.svg'));
+    await assertFails(imagem('coordenacao', 'p-b2.webp', 'x'.repeat(420001)));
+  });
+});
+
 describe('grupos', () => {
   it('cria um grupo com código longo', () =>
     assertSucceeds(setDoc(doc(banco('ana'), 'grupos/outro-codigo-longo-0123456'), {

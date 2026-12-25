@@ -2,19 +2,23 @@
 //
 //   checklist_publicado/atual    versao, formato, resumo, publicadaEm, historico (da mais nova à mais antiga)
 //   checklist_versoes/{versao}   conteudo (JSON em texto), que nunca muda depois de publicado
+//   checklist_imagens/{nome}     imagem enviada pelo painel, em base64
 //
 // O app lê só o `atual`, pequeno, e baixa o conteúdo quando a versão é nova. O que foi baixado fica
 // no aparelho: sem internet, tudo segue com o que já se tem, e a versão 1.0 vai dentro do app.
 import { get, set, entries, createStore } from 'idb-keyval';
+import { ehImagemPropria, imagemPublicada, registrarImagem } from './imagensPublicadas.js';
 import { checklistAtual, definirChecklistAtual, registrarChecklist, temChecklist } from './checklist.js';
 import { problemasDoChecklist } from './validarChecklist.js';
 import { lerDocumentoPublico } from './nuvem.js';
 
-// Muda se o conteúdo passar a exigir algo que os apps antigos não entendem: eles ficam na versão que têm
-export const FORMATO = 1;
+// Formato mais novo que este app entende. Uma versão que exija mais fica de fora até o app ser atualizado.
+// 1: conteúdo inicial. 2: imagens enviadas pelo painel.
+export const FORMATO = 2;
 
 const CHAVE_ATUAL = 'atual';
 const PREFIXO = 'versao:';
+const PREFIXO_IMAGEM = 'imagem:';
 const versaoValida = v => typeof v === 'string' && /^\d+\.\d+$/.test(v);
 
 let publicacao = null;
@@ -36,14 +40,39 @@ function registrarSeValido(conteudo, versao) {
   registrarChecklist(conteudo, versao);
 }
 
+// Imagens que faltam das versões em uso: uma falha não impede o checklist, e é tentada de novo depois
+const imagensFaltando = new Set();
+
+async function completarImagens(ler, guarda) {
+  await Promise.all([...imagensFaltando].map(async nome => {
+    try {
+      const doc = await ler(`checklist_imagens/${nome}`);
+      if (!doc || !registrarImagem(nome, doc.dados)) throw new Error('imagem ausente ou inválida');
+      imagensFaltando.delete(nome);
+      await guarda.gravar(PREFIXO_IMAGEM + nome, doc.dados);
+    } catch (err) {
+      console.warn(`Imagem ${nome} por baixar:`, err);
+    }
+  }));
+}
+
+function anotarImagens(conteudo) {
+  conteudo.itens.filter(i => ehImagemPropria(i.imagem) && !imagemPublicada(i.imagem)).forEach(i => imagensFaltando.add(i.imagem));
+}
+
 /** Ao abrir o app: recupera o que já foi baixado, antes de mostrar as vistorias. */
 export async function carregarVersoesGuardadas(guarda = armazem) {
   try {
-    for (const [chave, conteudo] of await guarda.todas()) {
+    const guardadas = await guarda.todas();
+    for (const [chave, dados] of guardadas) {
+      if (String(chave).startsWith(PREFIXO_IMAGEM)) registrarImagem(String(chave).slice(PREFIXO_IMAGEM.length), dados);
+    }
+    for (const [chave, conteudo] of guardadas) {
       if (!String(chave).startsWith(PREFIXO)) continue;
       const versao = String(chave).slice(PREFIXO.length);
       try {
         registrarSeValido(conteudo, versao);
+        anotarImagens(conteudo);
       } catch (err) {
         console.warn('Versão guardada do checklist ignorada:', err);
       }
@@ -73,6 +102,8 @@ export function garantirVersao(versao, { ler = lerDocumentoPublico, guarda = arm
     const conteudo = JSON.parse(doc.conteudo);
     registrarSeValido(conteudo, versao);
     await guarda.gravar(PREFIXO + versao, conteudo).catch(err => console.warn('Checklist baixado, mas não guardado:', err));
+    anotarImagens(conteudo);
+    await completarImagens(ler, guarda);
   })().finally(() => baixando.delete(versao));
   baixando.set(versao, tarefa);
   return tarefa;
@@ -84,6 +115,7 @@ export function garantirVersao(versao, { ler = lerDocumentoPublico, guarda = arm
  */
 export async function buscarVersaoPublicada({ ler = lerDocumentoPublico, guarda = armazem } = {}) {
   const atual = await ler('checklist_publicado/atual');
+  await completarImagens(ler, guarda);
   if (!atual || atual.formato > FORMATO || atual.versao === checklistAtual().versao) return null;
   await garantirVersao(atual.versao, { ler, guarda });
   definirChecklistAtual(atual.versao);

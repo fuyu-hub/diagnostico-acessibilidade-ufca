@@ -1,11 +1,9 @@
 // Cálculos da análise geral. Funções puras, testadas em src/testes/analise.test.js.
 // A média do IAA é a média das notas das vistorias: cada vistoria pesa igual, tenha quantos itens tiver.
-import { CHECKLIST_PADRAO } from '../src/dados/checklist.js';
+import { checklistDaVistoria } from '../src/dados/checklist.js';
 import { classificarNota } from '../src/dados/classificacao.js';
 import { celula } from '../src/dados/coletaCsv.js';
 import { indiceDe, normalizar, texto } from './formato.js';
-
-const { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } = CHECKLIST_PADRAO;
 
 export const MINIMO_CONFIAVEL = 5;
 export const DIMENSOES = { cidade: 'Cidade', rede: 'Rede', nivel: 'Nível de ensino' };
@@ -111,27 +109,44 @@ export function parecidos(registros) {
 
 const media = notas => (notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length : null);
 
-function mediaDe(registros, itens) {
-  const notas = registros.map(r => indiceDe(itens, r.respostas).nota).filter(n => n !== null);
+/** Cada vistoria conta com as perguntas da versão em que foi feita: `itensDe` recebe o checklist dela. */
+function mediaDe(registros, itensDe) {
+  const notas = registros.map(r => indiceDe(itensDe(checklistDaVistoria(r)), r.respostas).nota).filter(n => n !== null);
   return { media: media(notas), n: notas.length };
 }
 
 const doPior = (a, b) => (a.media ?? 11) - (b.media ?? 11);
 
+const comparavel = versao => String(versao || '1.0').split('.').map(Number);
+
+/** Checklists usados nas vistorias, do mais novo ao mais antigo. */
+function checklistsDe(registros) {
+  return [...new Set(registros.map(checklistDaVistoria))]
+    .sort((a, b) => comparavel(b.versao)[0] - comparavel(a.versao)[0] || comparavel(b.versao)[1] - comparavel(a.versao)[1]);
+}
+
+/** Junta por código, ficando com o nome e o texto da versão mais nova. */
+function unir(checklists, listaDe) {
+  const porId = new Map();
+  checklists.forEach(c => listaDe(c).forEach(x => { if (!porId.has(x.id)) porId.set(x.id, { ...x, numero: c.numeroItem(x) }); }));
+  return [...porId.values()];
+}
+
 export function analisar(registros) {
-  const notas = registros.map(r => indiceDe(ITENS_TECNICOS, r.respostas).nota).filter(n => n !== null);
+  const checklists = checklistsDe(registros);
+  const notas = registros.map(r => indiceDe(checklistDaVistoria(r).ITENS_TECNICOS, r.respostas).nota).filter(n => n !== null);
   const rotulos = notas.map(n => classificarNota(n).rotulo);
 
   return {
     total: registros.length,
     media: media(notas),
     faixas: FAIXAS.map(f => ({ rotulo: f.rotulo, cor: f.dot, n: rotulos.filter(x => x === f.rotulo).length })),
-    secoes: SECOES.map(s => ({ id: s.id, nome: s.nome, ...mediaDe(registros, ITENS_POR_SECAO[s.id]) })).sort(doPior),
-    itens: ITENS_TECNICOS.map(item => {
+    secoes: unir(checklists, c => c.SECOES).map(s => ({ id: s.id, nome: s.nome, ...mediaDe(registros, c => c.ITENS_POR_SECAO[s.id] ?? []) })).sort(doPior),
+    itens: unir(checklists, c => c.ITENS_TECNICOS).map(item => {
       const conta = valor => registros.filter(r => r.respostas?.[item.id] === valor).length;
       const nao = conta('nao_conforme');
       const aplicaveis = nao + conta('conforme');
-      return { id: item.id, numero: numeroItem(item), pergunta: item.pergunta, nao, aplicaveis, pct: aplicaveis ? (nao / aplicaveis) * 100 : 0 };
+      return { id: item.id, numero: item.numero, pergunta: item.pergunta, nao, aplicaveis, pct: aplicaveis ? (nao / aplicaveis) * 100 : 0 };
     }).filter(i => i.nao > 0).sort((a, b) => b.pct - a.pct || b.nao - a.nao || a.numero - b.numero),
   };
 }
@@ -139,7 +154,7 @@ export function analisar(registros) {
 /** IAA médio por cidade, rede ou nível. Escola com dois níveis entra nos dois. */
 export function comparar(registros, dimensao) {
   return opcoesDe(registros, dimensao)
-    .map(o => ({ ...o, ...mediaDe(recortar(registros, { [dimensao]: o.chave }), ITENS_TECNICOS) }))
+    .map(o => ({ ...o, ...mediaDe(recortar(registros, { [dimensao]: o.chave }), c => c.ITENS_TECNICOS) }))
     .sort(doPior);
 }
 

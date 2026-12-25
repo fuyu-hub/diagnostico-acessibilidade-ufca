@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { CHECKLIST_PADRAO } from '../src/dados/checklist';
+import { checklistDaVistoria, temChecklist } from '../src/dados/checklist';
 import { coletaParaCsv } from '../src/dados/coletaCsv';
 import { baixar, dataBr, filtrar, hoje, indiceDe, localDe, texto } from './formato';
-
-const { ITENS_TECNICOS } = CHECKLIST_PADRAO;
 
 export default function Coleta({ registros, aviso, onAbrir }) {
   const [busca, setBusca] = useState('');
@@ -34,7 +32,7 @@ export default function Coleta({ registros, aviso, onAbrir }) {
             <thead><tr><th>Local</th><th>Cidade</th><th>Rede</th><th>Vistoria</th><th>Recebida</th><th>IAA</th></tr></thead>
             <tbody>
               {visiveis.map(r => {
-                const { classificacao } = indiceDe(ITENS_TECNICOS, r.respostas);
+                const { classificacao } = indiceDe(checklistDaVistoria(r).ITENS_TECNICOS, r.respostas);
                 return (
                   <tr key={r.id}>
                     <td><button type="button" className="texto" onClick={() => onAbrir(r.id)}>{localDe(r)}</button></td>
@@ -42,7 +40,7 @@ export default function Coleta({ registros, aviso, onAbrir }) {
                     <td>{texto(r.ficha?.rede) || '–'}</td>
                     <td>{dataBr(r.ficha?.data) || '–'}</td>
                     <td>{dataBr(r.enviadaEm)}</td>
-                    <td><strong style={{ color: classificacao.corNota }}>{classificacao.notaFormatada}</strong> <small>{classificacao.rotulo.toLowerCase()}</small></td>
+                    <td><strong style={{ color: classificacao.corNota }}>{classificacao.notaFormatada}</strong> <small>{temChecklist(r) ? classificacao.rotulo.toLowerCase() : 'versão desconhecida'}</small></td>
                   </tr>
                 );
               })}

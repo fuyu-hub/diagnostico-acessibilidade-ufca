@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { CHECKLIST_PADRAO } from '../src/dados/checklist';
+import { checklistDaVistoria, temChecklist } from '../src/dados/checklist';
 import { excluirDaColeta } from './nuvem';
 import { baixar, dataBr, indiceDe, localDe, texto } from './formato';
-
-const { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } = CHECKLIST_PADRAO;
 
 const ROTULO = { conforme: 'Sim', nao_conforme: 'Não', nao_aplica: 'N/A' };
 
@@ -19,6 +17,7 @@ export default function Vistoria({ registro, voltarPara, onVoltar, onExcluida })
     titulo.current?.focus();
   }, []);
 
+  const { ITENS_POR_SECAO, ITENS_TECNICOS, SECOES, numeroItem } = checklistDaVistoria(registro);
   const f = registro.ficha ?? {};
   const respostas = registro.respostas ?? {};
   const geral = indiceDe(ITENS_TECNICOS, respostas).classificacao;
@@ -62,6 +61,7 @@ export default function Vistoria({ registro, voltarPara, onVoltar, onExcluida })
       <dl>{dados.map(([rotulo, valor]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{texto(valor) || 'Não informado'}</dd></div>)}</dl>
 
       <h2>Resultado e respostas</h2>
+      {!temChecklist(registro) && <p className="atencao">Esta vistoria cita uma versão do checklist que não existe. O envio pode ser inválido.</p>}
       <label className="opcao"><input type="checkbox" checked={soNao} onChange={e => setSoNao(e.target.checked)} /> Mostrar só as respostas “Não”</label>
       {secoes.map(({ id, nome, itens, indice }) => {
         const mostrados = itens.filter(i => !soNao || respostas[i.id] === 'nao_conforme');
