@@ -26,4 +26,4 @@ Site separado do app com a análise geral, as vistorias da coleta e a edição d
 
 Vistorias já criadas não mudam. Antes da primeira publicação, todos precisam estar com o app 1.0.0 ou mais novo.
 
-Quando alguém sair da equipe, troque a senha.
+O uso do dia a dia está em [`docs/manual-do-painel.md`](../docs/manual-do-painel.md). Quando alguém sair da equipe, troque a senha.

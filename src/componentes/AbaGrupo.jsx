@@ -44,6 +44,13 @@ function LadrilhoAlerta() {
 
 function lerEstado(estado, fechado, sozinho) {
   if (!estado) return { Icone: IconRefresh, titulo: 'Conectando ao grupo…' };
+  if (estado.apagado) {
+    return {
+      Icone: IconLock,
+      titulo: 'Grupo encerrado',
+      texto: 'Ficou muito tempo parado e foi apagado do servidor. Suas respostas continuam neste aparelho.',
+    };
+  }
   if (fechado) {
     const n = estado.retidas;
     return {
@@ -417,7 +424,7 @@ export default function AbaGrupo({ vistoria, aoTrocarAba }) {
       <div className={styles.barra}>
         {concluida ? (
           <>
-            {souResponsavel && <button type="button" className="btn-nav" onClick={reabrir} disabled={ocupado}>Reabrir</button>}
+            {souResponsavel && !estado?.apagado && <button type="button" className="btn-nav" onClick={reabrir} disabled={ocupado}>Reabrir</button>}
             <button type="button" className="btn-nav primario" onClick={() => aoTrocarAba('relatorios')}>Gerar relatório</button>
           </>
         ) : sozinho ? botoesConvite : souResponsavel ? (

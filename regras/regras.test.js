@@ -183,9 +183,19 @@ describe('edição do checklist', () => {
     await assertFails(imagem('ana', 'p-a1.webp'));
     await assertSucceeds(imagem('coordenacao', 'p-a1.webp'));
     await assertSucceeds(getDoc(doc(banco(null), 'checklist_imagens/p-a1.webp')));
+    await assertFails(getDocs(collection(banco(null), 'checklist_imagens')));
+    await assertSucceeds(getDocs(collection(banco('coordenacao'), 'checklist_imagens')));
     await assertFails(imagem('coordenacao', 'p-a1.webp', 'REVG'));
     await assertFails(imagem('coordenacao', 'rota_acessivel.svg'));
     await assertFails(imagem('coordenacao', 'p-b2.webp', 'x'.repeat(420001)));
+  });
+});
+
+describe('backup', () => {
+  it('só a equipe vê a data, e ninguém a grava pelo app', async () => {
+    await assertSucceeds(getDoc(doc(banco('coordenacao'), 'sistema/backup')));
+    await assertFails(getDoc(doc(banco('ana'), 'sistema/backup')));
+    await assertFails(setDoc(doc(banco('coordenacao'), 'sistema/backup'), {}));
   });
 });
 

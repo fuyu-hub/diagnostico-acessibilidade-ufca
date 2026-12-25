@@ -3,10 +3,11 @@ import { registrarChecklist, temChecklist } from '../src/dados/checklist';
 import { lerVersoes, listarColeta, sair } from './nuvem';
 import Analise from './Analise';
 import Coleta from './Coleta';
+import Dados from './Dados';
 import Checklist from './editor/Checklist';
 import Vistoria from './Vistoria';
 
-const ABAS = { analise: 'Análise', vistorias: 'Vistorias', checklist: 'Checklist' };
+const ABAS = { analise: 'Análise', vistorias: 'Vistorias', checklist: 'Checklist', dados: 'Backup' };
 
 /** Área de quem entrou: carrega a coleta uma vez e a divide entre as telas. */
 export default function Equipe() {
@@ -49,6 +50,8 @@ export default function Equipe() {
   let tela;
   if (aba === 'checklist') {
     tela = <Checklist podeSair={sairDoEditor} />;
+  } else if (aba === 'dados') {
+    tela = <Dados />;
   } else if (aberta) {
     tela = <Vistoria registro={aberta} voltarPara={ABAS[aba]} onVoltar={() => setAbertaId(null)} onExcluida={aoExcluir} />;
   } else if (!registros) {
@@ -69,7 +72,7 @@ export default function Equipe() {
             <button key={id} type="button" className="texto" aria-current={aba === id ? 'page' : undefined} onClick={() => irPara(id)}>{nome}</button>
           ))}
         </nav>
-        {aba !== 'checklist' && <button type="button" onClick={carregar}>Atualizar</button>}
+        {['analise', 'vistorias'].includes(aba) && <button type="button" onClick={carregar}>Atualizar</button>}
         <button type="button" onClick={() => { if (sairDoEditor.current()) sair(); }}>Sair</button>
       </header>
       {erro && <p role="alert" className="erro faixa-erro">{erro}</p>}

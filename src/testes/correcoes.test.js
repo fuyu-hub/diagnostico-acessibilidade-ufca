@@ -93,6 +93,27 @@ describe('Correções da auditoria', () => {
     expect(contarRetidas(locais, [{ 1: resposta('eu', 't1') }], 'eu')).toBe(1);
   });
 
+  it('grupo apagado do servidor é avisado, e nada mais é enviado', async () => {
+    const n = nuvem({ grupo: { status: 'aberta' }, docs: { eu: { nome: 'João', respostas: {} } } });
+    const ouvintes = {};
+    n.fs.onSnapshot = (ref, a, b) => { ouvintes[ref.endsWith('participantes') ? 'p' : 'g'] = typeof a === 'function' ? a : b; return () => {}; };
+    let estado;
+    const fechamentos = [];
+    const sessao = iniciarSincronizacao({
+      codigo: 'c', conectar: n.conectar, aplicarRemoto: () => {}, aoMudarEstado: e => { estado = e; }, aoMudarFechamento: f => fechamentos.push(f),
+      obterLocal: () => ({ grupo: { nome: 'João' }, dataUltimaEdicao: 'e1', dadosVistoria: {} }),
+    });
+    await vi.waitFor(() => expect(ouvintes.g).toBeDefined());
+    ouvintes.g({ exists: () => false, metadata: { fromCache: true } });
+    expect(fechamentos).toEqual([]);
+    ouvintes.g({ exists: () => false, metadata: { fromCache: false } });
+    expect(estado).toMatchObject({ apagado: true, status: 'concluida' });
+    expect(fechamentos).toEqual([true]);
+    sessao.avisarMudanca();
+    sessao.descarregar();
+    expect(n.fs.setDoc).not.toHaveBeenCalled();
+  });
+
   it('com o grupo fechado, avisa o que ficou retido e envia ao reabrir', async () => {
     const eu = obterAutorLocal();
     const grupo = { status: 'concluida', criadoPor: 'outra' };

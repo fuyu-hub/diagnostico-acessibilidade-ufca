@@ -61,6 +61,13 @@ npm version patch --no-git-tag-version
 
 Use `patch` para correções e conteúdo, `minor` para funções novas e `major` para mudanças grandes. Quem está com o app instalado recebe a versão assim: o app baixa os arquivos novos em segundo plano e, na próxima troca de tela, grava o que está pendente e recarrega. Vistorias, fotos e preferências não são apagadas, porque ficam no IndexedDB e no `localStorage`, fora do cache de arquivos. Mudanças no formato dos dados continuam passando por `src/dados/migracoes.js`.
 
+## Manuais
+
+- [Manual do avaliador](docs/manual-do-avaliador.md)
+- [Manual do painel da equipe](docs/manual-do-painel.md)
+- [Se algo der errado](docs/se-algo-der-errado.md)
+- Instalação: [painel](painel/LEIAME.md) e [cópia no Google Drive](scripts/drive/LEIAME.md)
+
 ## Dados Institucionais e Equipe
 
 - **Instituição Proponente**: Universidade Federal do Cariri (UFCA)
