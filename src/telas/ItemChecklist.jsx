@@ -4,7 +4,7 @@ import {
   IconCheck, IconX, IconMinus, IconBulb, IconRuler2, IconBook,
   IconCamera, IconTrash, IconHome, IconFilter, IconChevronLeft, IconChevronRight,
   IconPhoto, IconAlertCircle, IconVolume, IconPlayerStopFilled,
-  IconPlayerPauseFilled, IconPlayerPlayFilled, IconHelpCircle, IconLock } from '@tabler/icons-react';
+  IconPlayerPauseFilled, IconPlayerPlayFilled, IconPlayerSkipBackFilled, IconPlayerSkipForwardFilled, IconHelpCircle, IconLock } from '@tabler/icons-react';
 import { useVistoria } from '../contexto/VistoriaContext';
 import DivergenciaItem from '../componentes/DivergenciaItem';
 import { temDivergencia } from '../dados/mescla';
@@ -549,8 +549,12 @@ export default function ItemChecklist() {
           {voz.ativo && (
             <div className={styles.playerVoz} role="region" aria-label="Leitura em voz alta">
               <span className={styles.playerEstado}>
-                {voz.pausado ? 'Pausado' : 'Lendo'}: <span>{voz.trechoAtual?.rotulo}</span> ({voz.indice + 1} de {voz.trechos.length})
+                <span>{voz.trechoAtual?.rotulo}</span>
+                {voz.pausado ? 'Pausado, ' : ''}{voz.indice + 1} de {voz.trechos.length}
               </span>
+              <button type="button" className={styles.btnIcone} onClick={() => voz.pular(-1)} aria-label="Trecho anterior">
+                <IconPlayerSkipBackFilled size={18} />
+              </button>
               <button
                 type="button"
                 className={styles.btnIcone}
@@ -558,6 +562,10 @@ export default function ItemChecklist() {
                 aria-label={voz.pausado ? 'Continuar leitura' : 'Pausar leitura'}
               >
                 {voz.pausado ? <IconPlayerPlayFilled size={20} /> : <IconPlayerPauseFilled size={20} />}
+              </button>
+              <button type="button" className={styles.btnIcone} onClick={() => voz.pular(1)}
+                disabled={voz.indice + 1 >= voz.trechos.length} aria-label="Próximo trecho">
+                <IconPlayerSkipForwardFilled size={18} />
               </button>
               <button
                 type="button"
@@ -569,9 +577,6 @@ export default function ItemChecklist() {
                 aria-label={`Velocidade ${String(prefs.velocidadeVoz).replace('.', ',')} vezes. Alterar`}
               >
                 {String(prefs.velocidadeVoz).replace('.', ',')}×
-              </button>
-              <button type="button" className={styles.btnIcone} onClick={voz.parar} aria-label="Parar leitura">
-                <IconPlayerStopFilled size={20} />
               </button>
             </div>
           )}
