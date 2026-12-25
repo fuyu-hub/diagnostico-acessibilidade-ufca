@@ -43,6 +43,11 @@ export async function listarColeta() {
   });
 }
 
+/** Grava uma vistoria antiga. Uma de cada vez: a cópia para o Drive segue a ordem de chegada. */
+export const importarParaColeta = (id, copia) => setDoc(doc(db, 'coleta', id), {
+  ...copia, origem: 'importada', uidAutor: auth.currentUser.uid, enviadaEm: serverTimestamp(),
+});
+
 export const excluirDaColeta = id => deleteDoc(doc(db, 'coleta', id));
 
 // ---------- Checklist: versões, rascunho e imagens ----------

@@ -4,6 +4,7 @@ import { lerVersoes, listarColeta, sair } from './nuvem';
 import Analise from './Analise';
 import Coleta from './Coleta';
 import Dados from './Dados';
+import Importar from './Importar';
 import Checklist from './editor/Checklist';
 import Vistoria from './Vistoria';
 
@@ -16,6 +17,7 @@ export default function Equipe() {
   const [erro, setErro] = useState('');
   const [abertaId, setAbertaId] = useState(null);
   const [aviso, setAviso] = useState('');
+  const [importando, setImportando] = useState(false);
 
   // Mudanças ainda não salvas no editor: sair da tela as perderia
   const sairDoEditor = useRef(() => true);
@@ -39,6 +41,7 @@ export default function Equipe() {
     setAba(destino);
     setAbertaId(null);
     setAviso('');
+    setImportando(false);
   }
 
   function aoExcluir(id) {
@@ -58,8 +61,10 @@ export default function Equipe() {
     tela = <main>{!erro && <p role="status">Carregando…</p>}</main>;
   } else if (aba === 'analise') {
     tela = <Analise registros={registros.filter(temChecklist)} onAbrir={setAbertaId} />;
+  } else if (importando) {
+    tela = <Importar registros={registros} onGravadas={carregar} onVoltar={() => setImportando(false)} />;
   } else {
-    tela = <Coleta registros={registros} aviso={aviso} onAbrir={id => { setAviso(''); setAbertaId(id); }} />;
+    tela = <Coleta registros={registros} aviso={aviso} onImportar={() => { setAviso(''); setImportando(true); }} onAbrir={id => { setAviso(''); setAbertaId(id); }} />;
   }
 
   return (

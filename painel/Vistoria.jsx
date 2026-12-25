@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { checklistDaVistoria, temChecklist } from '../src/dados/checklist';
+import { importada } from './calculos';
 import { excluirDaColeta } from './nuvem';
 import { baixar, dataBr, indiceDe, localDe, texto } from './formato';
 
@@ -26,7 +27,10 @@ export default function Vistoria({ registro, voltarPara, onVoltar, onExcluida })
     ['Nível de ensino', f.nivelEnsino], ['Alunos', f.numAlunos], ['Pavimentos', f.numPavimentos],
     ['Ano de construção', f.anoConstrucao], ['Data da vistoria', dataBr(f.data)],
     ['Horário', [f.horarioInicio, f.horarioTermino].map(texto).filter(Boolean).join(' a ')],
-    ['Recebida em', dataBr(registro.enviadaEm)], ['Versões', `checklist ${texto(registro.versaoChecklist)}, app ${texto(registro.versaoApp)}, termo ${texto(registro.versaoTermo)}`],
+    [importada(registro) ? 'Importada em' : 'Recebida em', dataBr(registro.enviadaEm)],
+    ['Versões', importada(registro)
+      ? `checklist ${texto(registro.versaoChecklist)}, termo ${texto(registro.versaoTermo)}`
+      : `checklist ${texto(registro.versaoChecklist)}, app ${texto(registro.versaoApp)}, termo ${texto(registro.versaoTermo)}`],
     ['Código', registro.id],
   ];
   const secoes = SECOES.map(s => {
