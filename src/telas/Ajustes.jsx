@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import {
   IconVolume, IconVolumeOff, IconCheck, IconX, IconMinus, IconInfoCircle,
   IconShieldCheck, IconDownload, IconUpload, IconPalette, IconChevronRight,
@@ -34,7 +34,7 @@ import {
   TAMANHOS_TEXTO,
   VELOCIDADES_VOZ,
 } from '../utilitarios/preferencias';
-import { useLeituraVoz, vozSuportada, vozPortugues } from '../utilitarios/leituraVoz';
+import { useLeituraVoz, useVozes, vozSuportada, vozPortugues } from '../utilitarios/leituraVoz';
 import { useAplicativo, instalarAplicativo, atualizarAgora, ehIOS } from '../utilitarios/aplicativo';
 import { VERSAO_APP } from '../utilitarios/versaoApp';
 import { dataLocal } from '../utilitarios/data';
@@ -101,26 +101,9 @@ export default function Ajustes() {
   const prefs = usePreferencias();
   const app = useAplicativo();
   const voz = useLeituraVoz();
-  const [nomeVoz, setNomeVoz] = useState(() => vozPortugues()?.name || null);
-
-  // As vozes do aparelho podem chegar depois da abertura da tela
-  useEffect(() => {
-    if (!vozSuportada()) return;
-    const atualizar = () => setNomeVoz(vozPortugues()?.name || null);
-    window.speechSynthesis.addEventListener?.('voiceschanged', atualizar);
-    // Em alguns navegadores a lista já chegou e o evento não se repete
-    const t = setTimeout(atualizar, 300);
-    return () => {
-      clearTimeout(t);
-      window.speechSynthesis.removeEventListener?.('voiceschanged', atualizar);
-    };
-  }, []);
+  const vozes = useVozes();
 
   function testarVoz() {
-    if (voz.ativo) {
-      voz.parar();
-      return;
-    }
     voz.iniciar([{
       chave: 'teste',
       rotulo: 'Teste',
@@ -133,9 +116,6 @@ export default function Ajustes() {
     exportarTodasVistorias,
     importarConteudoJson,
     aplicarResolucaoConflito,
-    armazenamentoPersistido,
-    solicitarPersistenciaManual,
-    ultimoBackup,
     registrarBackupManual,
   } = useVistoria();
   const { mostrarToast, mostrarAlerta } = useNotificacao();
@@ -339,19 +319,31 @@ export default function Ajustes() {
               titulo="Velocidade"
               opcoes={VELOCIDADES_VOZ}
               valor={prefs.velocidadeVoz}
-              onMudar={v => definirPreferencia('velocidadeVoz', Number(v))}
+              onMudar={v => { definirPreferencia('velocidadeVoz', Number(v)); voz.reler(); }}
             />
             <div className={styles.linhaAjuste}>
               <div className={styles.secaoInfo}>
-                <span className={styles.rotuloOpcao}>Voz</span>
-                <p className={styles.secaoDesc} aria-live="polite">
-                  {!vozSuportada()
-                    ? 'Este navegador não oferece leitura em voz alta.'
-                    : nomeVoz || 'Sem voz em português instalada: será usada a voz padrão do aparelho.'}
-                </p>
+                <label htmlFor="voz-leitura" className={styles.rotuloOpcao}>Voz</label>
+                {vozes.length > 0 ? (
+                  <select
+                    id="voz-leitura"
+                    className={styles.seletor}
+                    value={vozPortugues(prefs.vozLeitura)?.voiceURI}
+                    onChange={e => { definirPreferencia('vozLeitura', e.target.value); testarVoz(); }}
+                  >
+                    {vozes.map(v => <option key={v.valor} value={v.valor}>{v.rotulo}</option>)}
+                  </select>
+                ) : (
+                  <p className={styles.secaoDesc} aria-live="polite">
+                    {vozSuportada()
+                      ? 'Sem voz em português instalada: será usada a voz padrão do aparelho.'
+                      : 'Este navegador não oferece leitura em voz alta.'}
+                  </p>
+                )}
+                {vozes.length === 1 && <p className={styles.secaoDesc}>É a única voz em português deste aparelho. Outras podem ser instaladas nas configurações dele.</p>}
               </div>
               {vozSuportada() && (
-                <button type="button" className={styles.btnSecundario} onClick={testarVoz} aria-pressed={voz.ativo}>
+                <button type="button" className={styles.btnSecundario} onClick={voz.ativo ? voz.parar : testarVoz} aria-pressed={voz.ativo}>
                   {voz.ativo ? <IconPlayerStopFilled size={18} aria-hidden="true" /> : <IconPlayerPlayFilled size={18} aria-hidden="true" />}
                   {voz.ativo ? 'Parar' : 'Testar'}
                 </button>
@@ -548,42 +540,6 @@ export default function Ajustes() {
                 style={{ display: 'none' }}
                 onChange={handleImportarArquivo}
               />
-
-              <div style={{ marginTop: 8, padding: '12px 14px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                <div style={{ marginBottom: 6 }}>
-                  <strong style={{ color: 'var(--text-strong)' }}>Último backup: </strong>
-                  {ultimoBackup 
-                    ? new Date(ultimoBackup).toLocaleString('pt-BR') 
-                    : 'Nenhum backup realizado ainda (recomendado)'}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span>
-                    <strong style={{ color: 'var(--text-strong)' }}>Armazenamento: </strong>
-                    {armazenamentoPersistido ? '✓ Persistente (protegido)' : 'Padrão do navegador'}
-                  </span>
-                  {!armazenamentoPersistido && (
-                    <button
-                      type="button"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid var(--border)',
-                        color: 'var(--accent)',
-                        padding: '3px 8px',
-                        borderRadius: 6,
-                        fontSize: '0.76rem',
-                        cursor: 'pointer'
-                      }}
-                      onClick={async () => {
-                        const ok = await solicitarPersistenciaManual?.();
-                        if (ok) mostrarToast('Armazenamento protegido com sucesso!', 'sucesso');
-                        else mostrarToast('Navegador manteve política padrão de limpeza.', 'info');
-                      }}
-                    >
-                      Proteger dados
-                    </button>
-                  )}
-                </div>
-              </div>
             </div>
           </section>
 

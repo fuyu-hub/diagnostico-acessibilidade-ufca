@@ -275,7 +275,7 @@
   white-space: nowrap;
 }
 
-.playerEstado span { color: var(--accent-text); }
+.playerEstado span { display: block; color: var(--accent-text); overflow: hidden; text-overflow: ellipsis; }
 .velocidade { min-width: 52px; font-weight: 700; font-size: var(--fs-sm); }
 
 .lendo {

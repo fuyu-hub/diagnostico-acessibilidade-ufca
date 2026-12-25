@@ -10,7 +10,8 @@ export const PREFERENCIAS_PADRAO = Object.freeze({
   atalhosTeclado: true,       // teclas de uma letra na tela de pergunta (WCAG 2.1.4)
   vibracao: true,
   lerAoAbrir: false,          // leitura em voz alta ao abrir cada item
-  velocidadeVoz: 1,           // 0.8 | 1 | 1.25
+  velocidadeVoz: 1,           // 0.75 | 1 | 1.5 | 2
+  vozLeitura: '',             // voiceURI da voz escolhida; vazio usa a primeira em português
 });
 
 export const TAMANHOS_TEXTO = [
@@ -21,15 +22,19 @@ export const TAMANHOS_TEXTO = [
 ];
 
 export const VELOCIDADES_VOZ = [
-  { valor: 0.8, rotulo: 'Devagar' },
+  { valor: 0.75, rotulo: 'Devagar' },
   { valor: 1, rotulo: 'Normal' },
-  { valor: 1.25, rotulo: 'Rápida' },
+  { valor: 1.5, rotulo: 'Rápida' },
+  { valor: 2, rotulo: 'Muito rápida' },
 ];
 
 function ler() {
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE) || '{}');
-    return { ...PREFERENCIAS_PADRAO, ...(salvo && typeof salvo === 'object' ? salvo : {}) };
+    const prefs = { ...PREFERENCIAS_PADRAO, ...(salvo && typeof salvo === 'object' ? salvo : {}) };
+    // Valores de antes (0,8 e 1,25) passam para o mais próximo de hoje
+    prefs.velocidadeVoz = { 0.8: 0.75, 1.25: 1.5 }[prefs.velocidadeVoz] ?? prefs.velocidadeVoz;
+    return prefs;
   } catch {
     return { ...PREFERENCIAS_PADRAO };
   }
