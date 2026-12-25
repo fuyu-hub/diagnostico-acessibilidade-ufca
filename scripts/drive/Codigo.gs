@@ -7,64 +7,128 @@ const PASTA_ID = '1xPMVYD3jiPAR4jEhGU4Pe_i3v6cJHBzX';
 const POR_VEZ = 20;
 const ROTULO = { conforme: 'Sim', nao_conforme: 'Não', nao_aplica: 'N/A' };
 
-/** Autoriza, faz a primeira cópia e agenda as próximas a cada 15 minutos. */
+/** Autoriza, agenda uma cópia a cada 15 minutos e já faz a primeira. */
 function instalar() {
-  copiarParaDrive();
   ScriptApp.getProjectTriggers()
     .filter(t => t.getHandlerFunction() === 'copiarParaDrive')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('copiarParaDrive').timeBased().everyMinutes(15).create();
   console.log('Pronto: novas vistorias serão copiadas a cada 15 minutos.');
+  copiarParaDrive();
 }
 
-/** Copia o que chegou depois da última cópia. Vistoria editada substitui os arquivos anteriores. */
+/**
+ * Copia o que chegou depois da última cópia. Vistoria editada substitui os arquivos anteriores.
+ * Uma vistoria com problema não segura as outras: fica anotada e é tentada de novo a cada vez,
+ * até dar certo ou ser excluída da coleta. No fim, a falha é informada (o Google avisa por e-mail).
+ */
 function copiarParaDrive() {
   const trava = LockService.getScriptLock();
   if (!trava.tryLock(1000)) return;
   try {
     const memoria = PropertiesService.getScriptProperties();
     const pasta = DriveApp.getFolderById(PASTA_ID);
-    const registros = buscarColeta(memoria.getProperty('ultimoEnvio'));
+    const novos = buscarColeta(memoria.getProperty('ultimoEnvio'));
+    const antigos = JSON.parse(memoria.getProperty('comProblema') || '[]')
+      .filter(id => !novos.some(r => r.id === id))
+      .map(id => lerDocumento(`coleta/${id}`))
+      .filter(Boolean);
 
-    registros.forEach(registro => {
-      const nome = nomeDoArquivo(registro);
-      const json = pasta.createFile(`${nome}.json`, JSON.stringify(registro, null, 2), 'application/json');
-      const pdf = pasta.createFile(
-        Utilities.newBlob(montarHtml(registro), 'text/html', 'vistoria.html').getAs('application/pdf').setName(`${nome}.pdf`));
-
-      // Só depois de criar os novos, os da versão anterior vão para a lixeira
-      const chave = `arquivos_${registro.id}`;
-      JSON.parse(memoria.getProperty(chave) || '[]').forEach(id => {
-        try {
-          DriveApp.getFileById(id).setTrashed(true);
-        } catch (erro) {
-          console.warn(`Arquivo anterior não encontrado: ${id}`);
-        }
-      });
-      memoria.setProperty(chave, JSON.stringify([json.getId(), pdf.getId()]));
-      memoria.setProperty('ultimoEnvio', registro.enviadaEm);
+    const falhas = [];
+    let copiadas = 0;
+    antigos.concat(novos).forEach(registro => {
+      try {
+        copiarVistoria(registro, pasta, memoria);
+        copiadas += 1;
+      } catch (erro) {
+        falhas.push({ id: registro.id, motivo: erro.message });
+      }
     });
-    console.log(`${registros.length} vistoria(s) copiada(s).`);
+
+    memoria.setProperty('comProblema', JSON.stringify(falhas.map(f => f.id).slice(0, 200)));
+    if (novos.length) memoria.setProperty('ultimoEnvio', novos[novos.length - 1].enviadaEm);
+    console.log(`${copiadas} vistoria(s) copiada(s).`);
+    if (falhas.length) {
+      throw new Error(`${falhas.length} vistoria(s) não copiada(s): ${falhas.slice(0, 5).map(f => `${f.id} (${f.motivo})`).join('; ')}`);
+    }
   } finally {
     trava.releaseLock();
   }
 }
 
+function copiarVistoria(registro, pasta, memoria) {
+  const checklist = checklistDaVersao(registro.versaoChecklist || '1.0');
+  const nome = nomeDoArquivo(registro);
+  // Monta tudo antes de gravar: uma falha aqui não deixa arquivo pela metade
+  const conteudo = JSON.stringify({ ...registro, itens: itensComTexto(registro, checklist) }, null, 2);
+  const paginas = Utilities.newBlob(montarHtml(registro, checklist), 'text/html', 'vistoria.html')
+    .getAs('application/pdf').setName(`${nome}.pdf`);
+  const json = pasta.createFile(`${nome}.json`, conteudo, 'application/json');
+  const pdf = pasta.createFile(paginas);
+
+  // Só depois de criar os novos, os da versão anterior vão para a lixeira
+  const chave = `arquivos_${registro.id}`;
+  JSON.parse(memoria.getProperty(chave) || '[]').forEach(id => {
+    try {
+      DriveApp.getFileById(id).setTrashed(true);
+    } catch (erro) {
+      console.warn(`Arquivo anterior não encontrado: ${id}`);
+    }
+  });
+  memoria.setProperty(chave, JSON.stringify([json.getId(), pdf.getId()]));
+}
+
+// ---------- Checklist da versão em que a vistoria foi feita ----------
+
+const checklists = {}; // versões já lidas nesta execução
+
+/** Seções e perguntas da versão, no formato de Checklist.gs. A 1.0 vem de lá; as outras, do Firebase. */
+function checklistDaVersao(versao) {
+  if (versao === '1.0') return CHECKLIST;
+  if (!Object.prototype.hasOwnProperty.call(checklists, versao)) {
+    const doc = /^\d+\.\d+$/.test(versao) ? lerDocumento(`checklist_versoes/${versao}`) : null;
+    if (!doc) throw new Error(`checklist versão ${String(versao).slice(0, 20)} não encontrado`);
+    const { secoes, itens } = JSON.parse(doc.conteudo);
+    checklists[versao] = secoes.map(s => ({
+      nome: s.nome,
+      itens: itens.filter(i => i.secaoId === s.id && i.tipo === 'tecnico').map(i => [i.id, i.pergunta]),
+    }));
+  }
+  return checklists[versao];
+}
+
+/** Cada pergunta com a resposta dada, para o JSON se explicar sozinho. */
+function itensComTexto(registro, checklist) {
+  const respostas = registro.respostas || {};
+  let numero = 0;
+  return checklist.flatMap(secao => secao.itens.map(([id, pergunta]) => {
+    numero += 1;
+    return { numero, id, categoria: secao.nome, pergunta, resposta: ROTULO[respostas[id]] || 'Sem resposta' };
+  }));
+}
+
 // ---------- Firestore ----------
 
-function consultar(consulta) {
-  const resposta = UrlFetchApp.fetch(
-    `https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents:runQuery`, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { Authorization: `Bearer ${ScriptApp.getOAuthToken()}`, 'X-Goog-User-Project': PROJETO },
-      payload: JSON.stringify({ structuredQuery: consulta }),
-      muteHttpExceptions: true,
-    });
-  if (resposta.getResponseCode() !== 200) {
-    throw new Error(`Firestore recusou a leitura (${resposta.getResponseCode()}): ${resposta.getContentText().slice(0, 500)}`);
-  }
-  return JSON.parse(resposta.getContentText()).filter(r => r.document).map(r => r.document);
+const DOCUMENTOS = `https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents`;
+
+/** Faz o pedido e devolve a resposta, ou `null` se o documento não existe. */
+function pedir(url, opcoes) {
+  const resposta = UrlFetchApp.fetch(url, {
+    ...opcoes,
+    headers: { Authorization: `Bearer ${ScriptApp.getOAuthToken()}`, 'X-Goog-User-Project': PROJETO },
+    muteHttpExceptions: true,
+  });
+  const codigo = resposta.getResponseCode();
+  if (codigo === 404) return null;
+  if (codigo !== 200) throw new Error(`Firestore recusou a leitura (${codigo}): ${resposta.getContentText().slice(0, 500)}`);
+  return JSON.parse(resposta.getContentText());
+}
+
+const comId = documento => ({ id: documento.name.split('/').pop(), ...lerCampos(documento.fields) });
+
+function lerDocumento(caminho) {
+  const documento = pedir(`${DOCUMENTOS}/${caminho.split('/').map(encodeURIComponent).join('/')}`, {});
+  return documento && comId(documento);
 }
 
 function buscarColeta(depoisDe) {
@@ -76,7 +140,11 @@ function buscarColeta(depoisDe) {
   if (depoisDe) {
     consulta.where = { fieldFilter: { field: { fieldPath: 'enviadaEm' }, op: 'GREATER_THAN', value: { timestampValue: depoisDe } } };
   }
-  return consultar(consulta).map(d => ({ id: d.name.split('/').pop(), ...lerCampos(d.fields) }));
+  const linhas = pedir(`${DOCUMENTOS}:runQuery`, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ structuredQuery: consulta }),
+  });
+  if (!linhas) throw new Error('Firestore não encontrado: confira o nome do projeto.');
+  return linhas.filter(l => l.document).map(l => comId(l.document));
 }
 
 /** Converte o formato tipado do Firestore em valores comuns. */
@@ -111,7 +179,7 @@ function notaDe(sim, nao) {
   return sim + nao ? (sim / (sim + nao) * 10).toFixed(1).replace('.', ',') : '–';
 }
 
-function montarHtml(r) {
+function montarHtml(r, checklist) {
   const f = r.ficha || {};
   const respostas = r.respostas || {};
   const resultado = r.resultado || {};
@@ -124,7 +192,7 @@ function montarHtml(r) {
     ['Data da vistoria', dataBr(f.data)], ['Horário', [f.horarioInicio, f.horarioTermino].filter(Boolean).join(' a ')],
   ].map(([rotulo, valor]) => `<tr><th>${rotulo}</th><td>${esc(valor) || 'Não informado'}</td></tr>`).join('');
 
-  const secoes = CHECKLIST.map(secao => {
+  const secoes = checklist.map(secao => {
     const conta = valor => secao.itens.filter(([id]) => respostas[id] === valor).length;
     return { ...secao, sim: conta('conforme'), nao: conta('nao_conforme'), na: conta('nao_aplica') };
   });
@@ -150,5 +218,5 @@ th{background:#eee}tr{page-break-inside:avoid}
 <h2>Resultado por categoria</h2>
 <table><tr><th>Categoria</th><th>Sim</th><th>Não</th><th>N/A</th><th>IAA</th></tr>${resumo}</table>
 ${itens}
-<p>Esta cópia não traz fotos, observações, nome da escola nem nomes de pessoas. Código: ${esc(r.id)}</p></body></html>`;
+<p>Esta cópia não traz fotos, observações, nome da escola nem nomes de pessoas. Checklist versão ${esc(r.versaoChecklist || '1.0')}. Código: ${esc(r.id)}</p></body></html>`;
 }
