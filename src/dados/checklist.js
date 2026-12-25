@@ -162,8 +162,22 @@ export function registrarChecklist(conteudo, versao) {
   return versoes.get(versao);
 }
 
+let atual = CHECKLIST_PADRAO;
+
 /** Versão usada em vistorias novas. */
-export const checklistAtual = () => CHECKLIST_PADRAO;
+export const checklistAtual = () => atual;
+
+/** Passa a usar uma versão já registrada nas próximas vistorias. */
+export function definirChecklistAtual(versao) {
+  atual = versoes.get(versao) ?? atual;
+}
+
+// Versão que o aparelho ainda não tem: melhor não mostrar nada do que as perguntas de outra versão
+const AUSENTE = criarChecklist({ secoes: [], itens: [] }, null);
+const versaoDe = vistoria => vistoria?.versaoChecklist || CHECKLIST_PADRAO.versao;
+
+/** O aparelho já tem o checklist desta vistoria? */
+export const temChecklist = vistoria => versoes.has(versaoDe(vistoria));
 
 /** Checklist da versão em que a vistoria começou. O objeto é sempre o mesmo para a mesma versão. */
-export const checklistDaVistoria = vistoria => versoes.get(vistoria?.versaoChecklist) ?? CHECKLIST_PADRAO;
+export const checklistDaVistoria = vistoria => versoes.get(versaoDe(vistoria)) ?? AUSENTE;

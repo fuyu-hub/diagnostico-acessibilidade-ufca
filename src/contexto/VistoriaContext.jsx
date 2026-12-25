@@ -26,7 +26,8 @@ import {
 } from '../dados/exportacao.js';
 import { gravarLote } from '../dados/gravacao.js';
 import { resolverConflito } from '../dados/conflito.js';
-import { checklistAtual, checklistDaVistoria } from '../dados/checklist.js';
+import { checklistAtual, checklistDaVistoria, temChecklist } from '../dados/checklist.js';
+import { buscarVersaoPublicada, carregarVersoesGuardadas, garantirVersao } from '../dados/versoesChecklist.js';
 import { listarFotos, camposFotos } from '../dados/fotos.js';
 import { anotarNaDivergencia, carimbarResposta, extrairCarimbos, temDivergencia } from '../dados/mescla.js';
 import { obterAutorLocal } from '../dados/identidade.js';
@@ -36,7 +37,7 @@ import { enviarPendentes, lerEnvios } from '../dados/coleta.js';
 import { nuvemDisponivel, conectarNuvem } from '../dados/nuvem.js';
 import {
   criarGrupo, entrarNoGrupo, iniciarSincronizacao, aplicarCopiasRemotas,
-  mudarStatusGrupo, sairDoGrupo, montarPacoteFotos, lerPacoteFotos, juntarFotos,
+  lerGrupo, mudarStatusGrupo, sairDoGrupo, montarPacoteFotos, lerPacoteFotos, juntarFotos,
 } from '../dados/sincronizacao.js';
 import { useNotificacao } from './NotificacaoContext.jsx';
 import ModalErroCota from '../componentes/ModalErroCota.jsx';
@@ -45,6 +46,9 @@ const VistoriaContext = createContext(null);
 
 const CHAVE_STORAGE_BACKUP = 'nbr9050_vistorias';
 const INTERVALO_NOVA_TENTATIVA = 15000;
+
+/** Sem o checklist da versão, não dá para recalcular: a vistoria segue com o status que tinha. */
+const statusDe = (v, dados) => (temChecklist(v) ? checklistDaVistoria(v).calcularStatusVistoria(dados, v.triagem) : v.status);
 
 /**
  * Enriquece uma Vistoria canônica com getters e propriedades compatíveis com
@@ -199,6 +203,49 @@ export function VistoriaProvider({ children }) {
     window.addEventListener('online', enviarParaPesquisa);
     return () => window.removeEventListener('online', enviarParaPesquisa);
   }, [enviarParaPesquisa]);
+
+  // Muda quando chega uma versão do checklist: as telas passam a tê-la
+  const [, setVersoesRecebidas] = useState(0);
+
+  const baixarChecklist = useCallback(async versao => {
+    await garantirVersao(versao);
+    setVersoesRecebidas(n => n + 1);
+  }, []);
+
+  // Vistoria importada com outra versão: baixa logo, para ela abrir depois em campo, sem internet
+  const versoesFaltando = [...new Set(vistorias.filter(v => !temChecklist(v)).map(v => v.versaoChecklist))].join(' ');
+  useEffect(() => {
+    if (!versoesFaltando || !nuvemDisponivel()) return undefined;
+    const baixar = () => versoesFaltando.split(' ').forEach(versao => {
+      baixarChecklist(versao).catch(err => console.warn('Checklist da vistoria por baixar:', err));
+    });
+    baixar();
+    window.addEventListener('online', baixar);
+    return () => window.removeEventListener('online', baixar);
+  }, [versoesFaltando, baixarChecklist]);
+
+  /** Procura versão nova do checklist ao abrir, quando a internet volta e a cada hora de uso. */
+  useEffect(() => {
+    if (carregando || !nuvemDisponivel()) return undefined;
+    let ultima = 0;
+    const procurar = () => {
+      if (!navigator.onLine || Date.now() - ultima < 60 * 1000) return;
+      ultima = Date.now();
+      buscarVersaoPublicada()
+        .then(nova => { if (nova) setVersoesRecebidas(n => n + 1); })
+        .catch(err => console.warn('Procura de versão nova do checklist adiada:', err));
+    };
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible' && Date.now() - ultima > 60 * 60 * 1000) procurar();
+    };
+    procurar();
+    window.addEventListener('online', procurar);
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => {
+      window.removeEventListener('online', procurar);
+      document.removeEventListener('visibilitychange', aoVoltar);
+    };
+  }, [carregando]);
 
   /**
    * Solicitação e verificação de persistência durável no navegador (§3.1/B5)
@@ -389,7 +436,7 @@ export function VistoriaProvider({ children }) {
       const atualizada = {
         ...v,
         dadosVistoria: dados,
-        status: checklistDaVistoria(v).calcularStatusVistoria(dados, v.triagem),
+        status: statusDe(v, dados),
         revisao: (v.revisao || 0) + 1,
         dataUltimaEdicao: new Date().toISOString(),
       };
@@ -515,6 +562,7 @@ export function VistoriaProvider({ children }) {
 
     async function carregar() {
       try {
+        await carregarVersoesGuardadas();
         await garantirMigracao();
         const indice = await listarIndice();
 
@@ -692,7 +740,7 @@ export function VistoriaProvider({ children }) {
           : v.instituicao;
 
         // Determina novo status canônico conforme §2.1 e §7.1 do Escopo 1
-        const novoStatus = checklistDaVistoria(v).calcularStatusVistoria(dadosAtuais, v.triagem);
+        const novoStatus = statusDe(v, dadosAtuais);
 
         const atualizada = {
           ...v,
@@ -801,6 +849,9 @@ export function VistoriaProvider({ children }) {
   async function entrarEmGrupo(codigo, nome) {
     const existente = vistoriasRef.current.find(x => x.grupo?.codigo === codigo);
     if (existente) return existente.vistoriaId;
+
+    // Antes de entrar: sem as perguntas da versão, a vistoria não abriria
+    await baixarChecklist((await lerGrupo(codigo, conectarNuvem)).versaoChecklist || '1.0');
 
     const acharLocal = vistoriaId => vistoriasRef.current.find(x => x.vistoriaId === vistoriaId);
     const { grupoDoc, copias, grupo } = await entrarNoGrupo(
@@ -1007,6 +1058,7 @@ export function VistoriaProvider({ children }) {
         getVistoria,
         removerVistoria,
         atualizarVistoria,
+        baixarChecklist,
         exportarVistoria,
         exportarTodasVistorias,
         importarConteudoJson,

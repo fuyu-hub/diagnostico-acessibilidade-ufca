@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IconMapPin, IconArrowRight, IconListCheck, IconTrash, IconShare } from '@tabler/icons-react';
 import { nuvemDisponivel } from '../dados/nuvem';
 import { useVistoria } from '../contexto/VistoriaContext';
-import { checklistDaVistoria } from '../dados/checklist';
+import { checklistDaVistoria, temChecklist } from '../dados/checklist';
 import ModalExcluirVistoria from './ModalExcluirVistoria';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './CartaoVistoria.module.css';
@@ -91,7 +91,9 @@ export default function CartaoVistoria({ vistoria, semContinuar = false }) {
         </div>
       </div>
 
-      <div
+      {!temChecklist(vistoria) ? (
+        <p className={styles.detalhe}>Falta baixar o checklist desta vistoria.</p>
+      ) : <div
         className={styles.progresso}
         onClick={handleAbrirDashboard}
         role="progressbar"
@@ -105,7 +107,7 @@ export default function CartaoVistoria({ vistoria, semContinuar = false }) {
           <div className="progresso-fill" style={{ width: `${pct}%` }} />
         </div>
         <span className={styles.contagem}>{respondidos}/{total}</span>
-      </div>
+      </div>}
 
       <div className={styles.rodape}>
         <button

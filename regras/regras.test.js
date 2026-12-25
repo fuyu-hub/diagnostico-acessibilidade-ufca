@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, writeBatch, doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { montarCopiaPesquisa } from '../src/dados/coleta.js';
 
 let ambiente;
@@ -121,6 +121,43 @@ describe('painel', () => {
 
   it('ninguém se cadastra na equipe', () =>
     assertFails(setDoc(doc(banco('ana'), 'equipe/ana'), {})));
+});
+
+describe('checklist publicado', () => {
+  const base = versao => ({ versao, formato: 1, resumo: 'Mudou a dica do item 3', publicadaEm: serverTimestamp() });
+  const publicar = (quem, versao, extra = {}) => {
+    const db = banco(quem);
+    const lote = writeBatch(db);
+    lote.set(doc(db, `checklist_versoes/${versao}`), { ...base(versao), conteudo: '{}', ...extra });
+    lote.set(doc(db, 'checklist_publicado/atual'), base(versao));
+    return lote.commit();
+  };
+
+  it('a equipe publica, e qualquer pessoa lê, mesmo sem login', async () => {
+    await assertSucceeds(publicar('coordenacao', '1.1'));
+    await assertSucceeds(getDoc(doc(banco(null), 'checklist_publicado/atual')));
+    await assertSucceeds(getDoc(doc(banco(null), 'checklist_versoes/1.1')));
+    await assertFails(getDocs(collection(banco(null), 'checklist_versoes')));
+    await assertSucceeds(getDocs(collection(banco('coordenacao'), 'checklist_versoes')));
+  });
+
+  it('quem não é da equipe não publica', () => assertFails(publicar('ana', '1.1')));
+
+  it('versão publicada não muda nem some', async () => {
+    await publicar('coordenacao', '1.1');
+    const ref = doc(banco('coordenacao'), 'checklist_versoes/1.1');
+    await assertFails(updateDoc(ref, { conteudo: '{"outro":1}' }));
+    await assertFails(deleteDoc(ref));
+    await assertFails(deleteDoc(doc(banco('coordenacao'), 'checklist_publicado/atual')));
+    await assertSucceeds(publicar('coordenacao', '1.2'));
+  });
+
+  it('recusa versão inexistente, a 1.0, nome estranho e conteúdo grande demais', async () => {
+    await assertFails(setDoc(doc(banco('coordenacao'), 'checklist_publicado/atual'), base('9.9')));
+    await assertFails(publicar('coordenacao', '1.0'));
+    await assertFails(publicar('coordenacao', 'nova'));
+    await assertFails(publicar('coordenacao', '1.1', { conteudo: 'x'.repeat(900001) }));
+  });
 });
 
 describe('grupos', () => {
