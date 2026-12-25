@@ -57,6 +57,33 @@ service cloud.firestore {
       allow get: if logado() && request.auth.uid == uid;
     }
 
+    // ---- Checklist publicado pela equipe. Qualquer pessoa lê; versão publicada nunca muda ----
+
+    function publicacaoValida(campos) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && d.versao is string && d.versao.matches('^[0-9]+[.][0-9]+$') && d.versao != '1.0'
+        && d.formato is int
+        && textoAte(d.resumo, 2000)
+        && d.publicadaEm == request.time;
+    }
+
+    match /checklist_versoes/{versao} {
+      allow get: if true;
+      allow list: if ehEquipe();
+      allow create: if ehEquipe() && request.resource.data.versao == versao
+        && publicacaoValida(['versao', 'formato', 'resumo', 'publicadaEm', 'conteudo'])
+        && textoAte(request.resource.data.conteudo, 900000);
+    }
+
+    // Aponta para a versão que os apps devem usar; ela precisa existir
+    match /checklist_publicado/atual {
+      allow get: if true;
+      allow create, update: if ehEquipe()
+        && publicacaoValida(['versao', 'formato', 'resumo', 'publicadaEm'])
+        && existsAfter(/databases/$(database)/documents/checklist_versoes/$(request.resource.data.versao));
+    }
+
     // ---- Vistoria em grupo. O código do grupo é o segredo do link: ler exige sabê-lo,
     // e listar grupos é proibido. ----
 

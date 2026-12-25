@@ -9,7 +9,7 @@
 // aparelho e segue sozinha depois. Aqui só se lembra qual versão de cada vistoria já foi
 // confirmada pelo servidor, para não reenviar à toa e para mostrar o estado na tela.
 
-import { checklistDaVistoria } from './checklist.js';
+import { checklistDaVistoria, temChecklist } from './checklist.js';
 import { calcularIndiceItens } from './classificacao.js';
 import { podeEnviarLocal, podeEnviarParaPesquisa, podeEnviarPredio } from './consentimento.js';
 import { VERSAO_APP } from '../utilitarios/versaoApp.js';
@@ -98,6 +98,7 @@ export function precisaEnviar(vistoria, envios = lerEnvios()) {
   return vistoria?.status === 'concluida'
     && enviaPorEsteAparelho(vistoria)
     && podeEnviarParaPesquisa(vistoria)
+    && temChecklist(vistoria)
     && (envios[vistoria.vistoriaId]?.edicao !== vistoria.dataUltimaEdicao
       || recusaVencida(envios[vistoria.vistoriaId]));
 }

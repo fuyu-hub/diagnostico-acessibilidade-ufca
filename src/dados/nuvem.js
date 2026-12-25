@@ -16,6 +16,8 @@ const config = {
 
 // `npm run dev:emulador` (arquivo .env.emulador): usa o Firebase local, sem tocar no projeto real
 const EMULADOR = import.meta.env.VITE_FIREBASE_EMULADOR === '1';
+// Outra porta, se a 8080 estiver ocupada por outro programa
+const PORTA_EMULADOR = Number(import.meta.env.VITE_FIREBASE_EMULADOR_PORTA) || 8080;
 
 export function nuvemDisponivel() {
   return Boolean(config.apiKey && config.projectId && config.appId);
@@ -48,7 +50,7 @@ export function conectarNuvem() {
 
       const autenticacao = auth.getAuth(app);
       if (EMULADOR) {
-        fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+        fs.connectFirestoreEmulator(db, '127.0.0.1', PORTA_EMULADOR);
         auth.connectAuthEmulator(autenticacao, 'http://127.0.0.1:9099', { disableWarnings: true });
       }
       await autenticacao.authStateReady();
@@ -66,4 +68,37 @@ export function conectarNuvem() {
   }
 
   return conexao;
+}
+
+// ---------- Leitura pública, sem carregar o SDK nem identificar o aparelho ----------
+
+const RAIZ = EMULADOR ? `http://127.0.0.1:${PORTA_EMULADOR}` : 'https://firestore.googleapis.com';
+
+/** Converte o formato tipado da API do Firestore em valores comuns. */
+function valorDe(v) {
+  if ('mapValue' in v) return camposDe(v.mapValue.fields);
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(valorDe);
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('nullValue' in v) return null;
+  return Object.values(v)[0];
+}
+
+const camposDe = (campos = {}) => Object.fromEntries(Object.entries(campos).map(([nome, v]) => [nome, valorDe(v)]));
+
+/** Lê um documento liberado para qualquer pessoa. `null` se ele não existe. */
+export async function lerDocumentoPublico(caminho) {
+  if (!nuvemDisponivel()) return null;
+  const controle = new AbortController();
+  const prazo = setTimeout(() => controle.abort(), 20000);
+  try {
+    const url = `${RAIZ}/v1/projects/${config.projectId}/databases/(default)/documents/${caminho}?key=${config.apiKey}`;
+    const resposta = await fetch(url, { cache: 'no-store', signal: controle.signal }).catch(causa => {
+      throw new Error('Não foi possível falar com o servidor. Verifique a internet e tente de novo.', { cause: causa });
+    });
+    if (resposta.status === 404) return null;
+    if (!resposta.ok) throw new Error(`Leitura de ${caminho} recusada (${resposta.status}).`);
+    return camposDe((await resposta.json()).fields);
+  } finally {
+    clearTimeout(prazo);
+  }
 }

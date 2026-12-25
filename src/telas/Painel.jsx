@@ -7,7 +7,7 @@ import CartaoVistoria from '../componentes/CartaoVistoria';
 import { nuvemDisponivel } from '../dados/nuvem';
 import ModalConflito from '../componentes/ModalConflito';
 import { lerArquivoImportacao } from '../dados/exportacao';
-import { checklistDaVistoria } from '../dados/checklist';
+import { checklistDaVistoria, temChecklist } from '../dados/checklist';
 import { useAplicativo, instalarAplicativo, reservarOfertaInstalacao } from '../utilitarios/aplicativo';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './Painel.module.css';
@@ -36,7 +36,7 @@ export default function Painel() {
 
   const ultimaEmAndamento = useMemo(() => (
     vistorias
-      .filter(v => v.status === 'em_andamento')
+      .filter(v => v.status === 'em_andamento' && temChecklist(v))
       .sort((a, b) => String(b.dataUltimaEdicao).localeCompare(String(a.dataUltimaEdicao)))[0]
   ), [vistorias]);
 

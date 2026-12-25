@@ -16,6 +16,7 @@ import EntrarGrupo from './telas/EntrarGrupo';
 import LerQr from './telas/LerQr';
 import Divergencias from './telas/Divergencias';
 import ModalBoasVindas from './componentes/ModalBoasVindas';
+import ComChecklist from './componentes/ComChecklist';
 import AtualizacaoApp from './componentes/AtualizacaoApp';
 import { useHistoricoInicial } from './utilitarios/navegacao';
 
@@ -63,13 +64,13 @@ export default function App() {
               <Route path="/nova" element={<NovaVistoria />} />
               <Route path="/ajustes" element={<Ajustes />} />
               <Route path="/sobre" element={<Sobre />} />
-              <Route path="/vistoria/:id" element={<DashboardVistoria />} />
-              <Route path="/checklist/:id/itens" element={<ListaItens />} />
-              <Route path="/checklist/:id/item/:n" element={<ItemChecklist />} />
-              <Route path="/checklist/:id/resultado" element={<Resultado />} />
+              <Route path="/vistoria/:id" element={<ComChecklist><DashboardVistoria /></ComChecklist>} />
+              <Route path="/checklist/:id/itens" element={<ComChecklist><ListaItens /></ComChecklist>} />
+              <Route path="/checklist/:id/item/:n" element={<ComChecklist><ItemChecklist /></ComChecklist>} />
+              <Route path="/checklist/:id/resultado" element={<ComChecklist><Resultado /></ComChecklist>} />
               <Route path="/grupo/:codigo" element={<EntrarGrupo />} />
               <Route path="/ler-qr" element={<LerQr />} />
-              <Route path="/checklist/:id/divergencias" element={<Divergencias />} />
+              <Route path="/checklist/:id/divergencias" element={<ComChecklist><Divergencias /></ComChecklist>} />
               <Route path="*" element={<NaoEncontrada />} />
             </Routes>
           </BrowserRouter>
