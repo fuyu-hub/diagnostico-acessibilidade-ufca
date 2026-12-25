@@ -71,11 +71,14 @@ export function opcoesDe(registros, dimensao) {
   return [...opcoes].map(([chave, rotulo]) => ({ chave, rotulo })).sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
 }
 
-/** `filtros`: { cidade, rede, nivel, de, ate }; ausente ou `null` não filtra. */
+export const importada = r => r.origem === 'importada';
+
+/** `filtros`: { cidade, rede, nivel, de, ate, origem }; ausente ou `null` não filtra. */
 export function recortar(registros, filtros = {}) {
   return registros.filter(r => Object.keys(DIMENSOES).every(
     d => filtros[d] == null || valoresDe(r, d).some(v => v.chave === filtros[d]),
-  ) && (!filtros.de || diaDe(r) >= filtros.de) && (!filtros.ate || diaDe(r) <= filtros.ate));
+  ) && (!filtros.origem || importada(r) === (filtros.origem === 'importada'))
+    && (!filtros.de || diaDe(r) >= filtros.de) && (!filtros.ate || diaDe(r) <= filtros.ate));
 }
 
 /** Só a vistoria mais recente de cada local. */

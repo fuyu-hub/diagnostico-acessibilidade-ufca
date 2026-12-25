@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { checklistDaVistoria, temChecklist } from '../src/dados/checklist';
 import { coletaParaCsv } from '../src/dados/coletaCsv';
+import { importada } from './calculos';
 import { baixar, dataBr, filtrar, hoje, indiceDe, localDe, texto } from './formato';
 
-export default function Coleta({ registros, aviso, onAbrir }) {
+export default function Coleta({ registros, aviso, onAbrir, onImportar }) {
   const [busca, setBusca] = useState('');
   const visiveis = filtrar(registros, busca);
 
@@ -21,6 +22,7 @@ export default function Coleta({ registros, aviso, onAbrir }) {
           onClick={() => baixar(`coleta-${hoje()}.csv`, coletaParaCsv(visiveis), 'text/csv;charset=utf-8')}>Baixar CSV</button>
         <button type="button" disabled={!visiveis.length}
           onClick={() => baixar(`coleta-${hoje()}.json`, JSON.stringify(visiveis, null, 2), 'application/json')}>Baixar JSON</button>
+        <button type="button" onClick={onImportar}>Importar antigas</button>
       </div>
 
       {!visiveis.length && (
@@ -39,7 +41,7 @@ export default function Coleta({ registros, aviso, onAbrir }) {
                     <td>{texto(r.ficha?.cidade) || '–'}</td>
                     <td>{texto(r.ficha?.rede) || '–'}</td>
                     <td>{dataBr(r.ficha?.data) || '–'}</td>
-                    <td>{dataBr(r.enviadaEm)}</td>
+                    <td>{dataBr(r.enviadaEm)}{importada(r) && <> <small>importada</small></>}</td>
                     <td><strong style={{ color: classificacao.corNota }}>{classificacao.notaFormatada}</strong> <small>{temChecklist(r) ? classificacao.rotulo.toLowerCase() : 'versão desconhecida'}</small></td>
                   </tr>
                 );

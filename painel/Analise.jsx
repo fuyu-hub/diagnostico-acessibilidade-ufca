@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { classificarNota } from '../src/dados/classificacao';
 import {
-  DIMENSOES, MINIMO_CONFIAVEL, analisar, analiseParaCsv, comparar, maisRecentes, opcoesDe, parecidos, recortar,
+  DIMENSOES, MINIMO_CONFIAVEL, analisar, analiseParaCsv, comparar, importada, maisRecentes, opcoesDe, parecidos, recortar,
 } from './calculos';
 import { baixar, dataBr, hoje, localDe, texto } from './formato';
 
-const SEM_FILTRO = { cidade: null, rede: null, nivel: null, de: '', ate: '' };
+const SEM_FILTRO = { cidade: null, rede: null, nivel: null, de: '', ate: '', origem: null };
 const vistorias = n => `${n} ${n === 1 ? 'vistoria' : 'vistorias'}`;
 
 /** Tabela em que uma coluna é uma barra: o gráfico e os números são a mesma coisa. */
@@ -67,6 +67,16 @@ export default function Analise({ registros, onAbrir }) {
             </select>
           </label>
         ))}
+        {registros.some(importada) && (
+          <label>
+            Origem
+            <select value={filtros.origem ?? ''} onChange={e => mudar('origem', e.target.value || null)}>
+              <option value="">Todas</option>
+              <option value="app">Enviadas pelo app</option>
+              <option value="importada">Importadas</option>
+            </select>
+          </label>
+        )}
         <label>De<input type="date" value={filtros.de} max={filtros.ate || undefined} onChange={e => mudar('de', e.target.value)} /></label>
         <label>Até<input type="date" value={filtros.ate} min={filtros.de || undefined} onChange={e => mudar('ate', e.target.value)} /></label>
         {filtrando && <button type="button" onClick={() => setFiltros(SEM_FILTRO)}>Limpar filtros</button>}

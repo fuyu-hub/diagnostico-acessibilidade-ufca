@@ -44,9 +44,24 @@ service cloud.firestore {
         && d.respostas is map && d.respostas.size() <= 400;
     }
 
+    // Vistoria antiga trazida do JSON pelo painel. Só a equipe usa o campo `origem`: a marca é confiável
+    function copiaImportadaValida() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uidAutor', 'enviadaEm', 'versaoTermo', 'versaoChecklist',
+                               'ficha', 'triagem', 'respostas', 'resultado', 'origem'])
+        && d.keys().hasAll(['uidAutor', 'enviadaEm', 'versaoTermo', 'versaoChecklist', 'ficha', 'respostas', 'origem'])
+        && d.origem == 'importada'
+        && d.uidAutor == request.auth.uid
+        && d.enviadaEm == request.time
+        && textoAte(d.versaoTermo, 10)
+        && fichaPesquisaValida(d.ficha, '3.1')
+        && d.respostas is map && d.respostas.size() <= 400;
+    }
+
     match /coleta/{vistoriaId} {
       allow read: if ehEquipe();
       allow create: if logado() && copiaPesquisaValida();
+      allow create: if ehEquipe() && copiaImportadaValida();
       allow update: if logado() && resource.data.uidAutor == request.auth.uid && copiaPesquisaValida();
       // Pelo painel, para atender a pedidos de exclusão
       allow delete: if ehEquipe();

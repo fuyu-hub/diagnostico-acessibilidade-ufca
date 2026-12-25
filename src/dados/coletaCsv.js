@@ -4,6 +4,7 @@
 const COLUNAS_FIXAS = [
   ['vistoriaId', d => d.id],
   ['enviadaEm', d => d.enviadaEm],
+  ['origem', d => d.origem || 'app'],
   ['versaoTermo', d => d.versaoTermo],
   ['versaoChecklist', d => d.versaoChecklist],
   ['versaoApp', d => d.versaoApp],

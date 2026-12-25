@@ -111,6 +111,20 @@ describe('coleta para pesquisa', () => {
 });
 
 describe('painel', () => {
+  it('só a equipe importa vistoria antiga, sem nomes e sem trocar uma que já existe', async () => {
+    const antiga = (uid, extra = {}) => ({
+      uidAutor: uid, enviadaEm: serverTimestamp(), versaoTermo: 'nenhum', versaoChecklist: '1.0', origem: 'importada',
+      ficha: { endereco: 'Rua A, 1', predio: 'Bloco A', cidade: 'Crato', data: '2026-10-05' }, triagem: {}, respostas: { 1: 'conforme' }, resultado: {},
+      ...extra,
+    });
+    await assertFails(setDoc(doc(banco('ana'), 'coleta/a1'), antiga('ana')));
+    await assertSucceeds(setDoc(doc(banco('coordenacao'), 'coleta/a1'), antiga('coordenacao')));
+    await assertFails(setDoc(doc(banco('coordenacao'), 'coleta/a1'), antiga('coordenacao')));
+    await assertFails(setDoc(doc(banco('coordenacao'), 'coleta/a2'), antiga('coordenacao', { ficha: { nome: 'Escola A' } })));
+    await assertFails(setDoc(doc(banco('coordenacao'), 'coleta/a3'), antiga('coordenacao', { fotos: [] })));
+    await assertFails(setDoc(doc(banco('coordenacao'), 'coleta/a4'), antiga('coordenacao', { origem: 'app' })));
+  });
+
   it('só a equipe lista e exclui a coleta; nem quem enviou exclui', async () => {
     await setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana'));
     await assertFails(getDocs(collection(banco('ana'), 'coleta')));

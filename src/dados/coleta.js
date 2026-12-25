@@ -19,19 +19,22 @@ const CAMPOS_FICHA = ['cidade', 'rede', 'nivelEnsino', 'numAlunos', 'numPaviment
 const CAMPOS_LOCAL = ['endereco', 'bairro', 'data', 'dataTermino', 'horarioInicio', 'horarioTermino'];
 const VALOR_TELA = { conforme: 'conforme', nao_conforme: 'nao-conforme', nao_aplica: 'nao-aplica' };
 
-/** Cópia reduzida de uma vistoria, só com os campos que a pesquisa pode receber. */
-export function montarCopiaPesquisa(vistoria) {
+/**
+ * Cópia reduzida de uma vistoria, só com os campos que a pesquisa pode receber. O termo aceito diz
+ * se o local vai; a importação feita pelo painel (painel/importacao.js) decide por conta própria.
+ */
+export function montarCopiaPesquisa(vistoria, { local = podeEnviarLocal(vistoria), predio = podeEnviarPredio(vistoria) } = {}) {
   const inst = vistoria.instituicao || {};
   const ficha = {};
   for (const campo of CAMPOS_FICHA) {
     if (inst[campo] !== undefined) ficha[campo] = inst[campo];
   }
-  if (podeEnviarLocal(vistoria)) {
+  if (local) {
     for (const campo of CAMPOS_LOCAL) {
       if (inst[campo]) ficha[campo] = String(inst[campo]).slice(0, 300);
     }
   }
-  if (podeEnviarPredio(vistoria) && inst.predio?.trim()) ficha.predio = inst.predio.trim().slice(0, 60);
+  if (predio && inst.predio?.trim()) ficha.predio = inst.predio.trim().slice(0, 60);
 
   const respostas = {};
   for (const [id, dado] of Object.entries(vistoria.dadosVistoria || {})) {
