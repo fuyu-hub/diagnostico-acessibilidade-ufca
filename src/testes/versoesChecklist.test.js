@@ -87,6 +87,28 @@ describe('Versões publicadas do checklist', () => {
   });
 });
 
+describe('Aviso de mudanças', () => {
+  const h = versao => ({ versao, resumo: `Mudança ${versao}`, publicadaEm: '2026-12-24T10:00:00.000Z' });
+  const atual = { versao: '1.3', resumo: 'x', historico: [h('1.3'), h('1.2'), h('1.1')] };
+  const versoes = lista => lista.map(x => x.versao);
+
+  it('mostra tudo o que mudou desde a última vista, mesmo pulando versões', () => {
+    expect(versoes(V.novidadesDesde('1.1', atual))).toEqual(['1.3', '1.2']);
+    expect(V.novidadesDesde('1.3', atual)).toEqual([]);
+    expect(versoes(V.novidadesDesde('1.0', atual))).toEqual(['1.3', '1.2', '1.1']);
+    expect(V.novidadesDesde('1.0', null)).toEqual([]);
+  });
+
+  it('a publicação só vale depois de o conteúdo estar no aparelho', async () => {
+    expect(V.publicacaoAtual()).toBeNull();
+    await V.carregarVersoesGuardadas(guardaDeMentira({ atual }));
+    expect(V.publicacaoAtual()).toBeNull();
+    await V.buscarVersaoPublicada({ ler: servidor(publicar('1.1')).ler, guarda: guardaDeMentira() });
+    expect(V.publicacaoAtual().versao).toBe('1.1');
+    expect(V.historicoDoChecklist()).toHaveLength(1);
+  });
+});
+
 describe('Conferência do conteúdo', () => {
   it('a versão embutida passa', () => expect(problemasDoChecklist(dados)).toEqual([]));
 

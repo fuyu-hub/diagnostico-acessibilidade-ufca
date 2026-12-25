@@ -80,7 +80,8 @@ service cloud.firestore {
     match /checklist_publicado/atual {
       allow get: if true;
       allow create, update: if ehEquipe()
-        && publicacaoValida(['versao', 'formato', 'resumo', 'publicadaEm'])
+        && publicacaoValida(['versao', 'formato', 'resumo', 'publicadaEm', 'historico'])
+        && request.resource.data.historico is list && request.resource.data.historico.size() <= 100
         && existsAfter(/databases/$(database)/documents/checklist_versoes/$(request.resource.data.versao));
     }
 

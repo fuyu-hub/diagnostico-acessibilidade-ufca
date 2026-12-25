@@ -10,7 +10,7 @@ import { estadoEnvio } from '../dados/coleta.js';
 import { nuvemDisponivel } from '../dados/nuvem.js';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
-import { checklistDaVistoria } from '../dados/checklist';
+import { checklistAtual, checklistDaVistoria } from '../dados/checklist';
 import { listarFotos, camposFotos } from '../dados/fotos.js';
 import { calcularIndiceItens } from '../dados/classificacao';
 import Topbar from '../componentes/Topbar';
@@ -324,6 +324,16 @@ function ConteudoVistoria({ id, vistoria }) {
                   </span>
                 )}
               </div>
+              {checklistAtual().versao !== checklistDaVistoria(vistoria).versao && (
+                <p className={styles.metaItem}>
+                  <IconListCheck size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <span>
+                    {vistoria.status === 'concluida'
+                      ? `Feita com a versão ${checklistDaVistoria(vistoria).versao} do checklist.`
+                      : `Checklist versão ${checklistDaVistoria(vistoria).versao}. A mais nova vale só para vistorias criadas depois dela.`}
+                  </span>
+                </p>
+              )}
               {envio && (
                 <p className={styles.metaItem} role="status">
                   {envio.estado === 'enviada' ? <IconCloudCheck size={15} aria-hidden="true" /> : <IconCloudUpload size={15} aria-hidden="true" />}

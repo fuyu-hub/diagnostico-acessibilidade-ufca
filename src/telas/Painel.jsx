@@ -8,6 +8,7 @@ import { nuvemDisponivel } from '../dados/nuvem';
 import ModalConflito from '../componentes/ModalConflito';
 import { lerArquivoImportacao } from '../dados/exportacao';
 import { checklistDaVistoria, temChecklist } from '../dados/checklist';
+import AvisoChecklist from '../componentes/AvisoChecklist';
 import { useAplicativo, instalarAplicativo, reservarOfertaInstalacao } from '../utilitarios/aplicativo';
 import { useNavegacao } from '../utilitarios/navegacao';
 import styles from './Painel.module.css';
@@ -182,6 +183,8 @@ export default function Painel() {
           style={{ display: 'none' }}
           onChange={handleImportarArquivo}
         />
+
+        <AvisoChecklist />
 
         {ultimaEmAndamento && (
           <section className={styles.continuar} aria-labelledby="continuar-titulo">
