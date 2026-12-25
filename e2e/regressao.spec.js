@@ -194,7 +194,7 @@ test('popup aparece no primeiro acesso, some depois e o Sobre continua acessíve
   await expect(popup).toBeHidden();
 
   await page.getByRole('button', { name: 'Sobre' }).click();
-  await expect(page.getByRole('heading', { name: 'Em construção' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quem faz' })).toBeVisible();
 });
 
 test('tema: padrão segue o sistema, a escolha manual prevalece e persiste', async ({ page }) => {
