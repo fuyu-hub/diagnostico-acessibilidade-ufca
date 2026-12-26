@@ -35,3 +35,18 @@ export function baixar(nome, conteudo, tipo) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** "Hoje, às 14:32", "Ontem, às 9:10" ou "10/12/2026, às 16:40". */
+export function quandoBr(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  return `${diaBr(d)}, às ${horaBr(d)}`;
+}
+export const horaBr = d => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+export function diaBr(d) {
+  const dia = x => new Date(x).toLocaleDateString('sv-SE');
+  const ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  if (dia(d) === hoje()) return 'Hoje';
+  return dia(d) === dia(ontem) ? 'Ontem' : new Date(d).toLocaleDateString('pt-BR');
+}

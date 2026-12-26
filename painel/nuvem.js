@@ -67,17 +67,19 @@ export async function lerVersoes() {
 
 export async function lerRascunho() {
   const d = await getDocFromServer(refRascunho);
-  return d.exists() ? { ...d.data(), conteudo: JSON.parse(d.data().conteudo), salvoEm: emIso(d.data().salvoEm) } : null;
+  if (!d.exists()) return null;
+  // Rascunho de antes do registro de edições não tem `edicoes`
+  return { ...d.data(), conteudo: JSON.parse(d.data().conteudo), edicoes: JSON.parse(d.data().edicoes ?? '[]'), salvoEm: emIso(d.data().salvoEm) };
 }
 
 /** Outra aba salvou antes: seguir apagaria o que ela fez. */
 export class Conflito extends Error {}
 
 /** Grava por cima da revisão que esta aba conhece (0: ainda não há rascunho) e devolve a nova. */
-export const salvarRascunho = (conteudo, base, revisao) => runTransaction(db, async t => {
+export const salvarRascunho = (conteudo, edicoes, base, revisao) => runTransaction(db, async t => {
   const d = await t.get(refRascunho);
   if ((d.exists() ? d.data().revisao : 0) !== revisao) throw new Conflito();
-  t.set(refRascunho, { conteudo: JSON.stringify(conteudo), base, revisao: revisao + 1, salvoEm: serverTimestamp() });
+  t.set(refRascunho, { conteudo: JSON.stringify(conteudo), edicoes: JSON.stringify(edicoes), base, revisao: revisao + 1, salvoEm: serverTimestamp() });
   return revisao + 1;
 });
 

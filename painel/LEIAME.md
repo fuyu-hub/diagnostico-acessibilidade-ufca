@@ -19,9 +19,9 @@ Site separado do app com a análise geral, as vistorias da coleta e a edição d
 
 ## Editar o checklist
 
-1. Na aba **Checklist**, abra uma seção e toque na pergunta. Tudo fica em um rascunho, salvo sozinho.
-2. Se a pergunta passou a perguntar **outra coisa**, use "Mudou o sentido: criar pergunta nova". Se só ficou mais clara, basta editar.
-3. Em **Revisar e publicar**, confira a comparação e escreva o que mudou: esse texto aparece no app.
+1. Em **Checklist**, abra uma seção e toque na pergunta. Tudo fica em um rascunho, salvo sozinho.
+2. Se a pergunta passou a perguntar **outra coisa**, use **Criar pergunta nova**. Se só ficou mais clara, basta editar.
+3. Em **O que mudou**, veja como era cada item e desfaça o que quiser. Em **Revisar e publicar**, ajuste o aviso, que aparece no app.
 4. Publicou errado? Em **Versões**, use "Voltar a esta" na versão boa.
 
 Vistorias já criadas não mudam. Antes da primeira publicação, todos precisam estar com o app 1.0.0 ou mais novo.

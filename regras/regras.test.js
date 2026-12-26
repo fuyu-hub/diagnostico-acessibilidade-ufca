@@ -186,6 +186,15 @@ describe('edição do checklist', () => {
     await assertSucceeds(deleteDoc(doc(banco('coordenacao'), 'checklist_rascunho/atual')));
   });
 
+  it('o rascunho aceita o registro das edições, com limite de tamanho', async () => {
+    const com = (revisao, edicoes, extra = {}) => setDoc(doc(banco('coordenacao'), 'checklist_rascunho/atual'), { conteudo: '{}', edicoes, base: '1.0', revisao, salvoEm: serverTimestamp(), ...extra });
+    await assertSucceeds(com(1, '[]'));
+    await assertFails(com(2, 'x'.repeat(140001)));
+    await assertFails(com(2, [{ quando: 'x' }]));
+    await assertFails(com(2, '[]', { outro: 1 }));
+    await assertSucceeds(com(2, 'x'.repeat(140000)));
+  });
+
   it('o rascunho só avança uma revisão por vez', async () => {
     await assertFails(rascunho('coordenacao', 5));
     await rascunho('coordenacao', 1);

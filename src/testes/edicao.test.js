@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import dados from '../dados/checklist.json';
 import { problemasDoChecklist } from '../dados/validarChecklist.js';
 import * as E from '../../painel/edicao.js';
+import { listarMudancas } from '../../painel/historico.js';
 
 const base = E.normalizar(dados);
 const item = (c, id) => c.itens.find(i => i.id === id);
@@ -11,7 +12,7 @@ describe('Edição do checklist', () => {
   it('arrumar a versão 1.0 não muda nada nela', () => {
     expect(base.secoes).toEqual(dados.secoes);
     expect(base.itens).toEqual(dados.itens);
-    expect(E.contarMudancas(E.comparar(dados, base))).toBe(0);
+    expect(listarMudancas(dados, base)).toEqual([]);
   });
 
   it('nenhuma operação altera o conteúdo recebido', () => {

@@ -115,8 +115,10 @@ service cloud.firestore {
     match /checklist_rascunho/atual {
       allow read, delete: if ehEquipe();
       allow create, update: if ehEquipe()
-        && request.resource.data.keys().hasOnly(['conteudo', 'base', 'revisao', 'salvoEm'])
+        && request.resource.data.keys().hasOnly(['conteudo', 'edicoes', 'base', 'revisao', 'salvoEm'])
         && textoAte(request.resource.data.conteudo, 900000)
+        // Quando cada edição foi feita, para o histórico do painel
+        && textoAte(request.resource.data.get('edicoes', ''), 140000)
         && request.resource.data.revisao == (resource == null ? 1 : resource.data.revisao + 1)
         && request.resource.data.salvoEm == request.time;
     }

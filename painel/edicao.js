@@ -150,18 +150,20 @@ export function juntarHistorico(c, versoes) {
 
 export const temImagemPropria = c => c.itens.some(i => ehImagemPropria(i.imagem));
 
-/** O que impede publicar, em frases para quem edita. */
-export function problemasParaPublicar(c, descricaoDaImagem = () => '') {
-  const problemas = problemasDoChecklist(c);
+/** O que impede publicar, em frases para quem edita, com o código da pergunta a corrigir: [{ texto, itemId }]. */
+export function problemasComAlvo(c, descricaoDaImagem = () => '') {
+  const problemas = problemasDoChecklist(c).map(texto => ({ texto, itemId: Number(texto.match(/(?:pergunta|triagem) (\d+)/)?.[1]) || null }));
   const numero = i => `“${String(i.pergunta || '').trim().slice(0, 60) || 'sem texto'}”`;
   for (const i of c.itens) {
-    if (i.tipo === 'triagem' && !c.itens.some(d => triagensDe(d).includes(i.id))) problemas.push(`A triagem ${numero(i)} não controla nenhuma pergunta.`);
-    if (!String(i.subgrupo ?? '').trim()) problemas.push(`A pergunta ${numero(i)} está sem grupo.`);
-    if (i.imagem && !(i.descricaoImagem || descricaoDaImagem(i.imagem) || '').trim()) problemas.push(`A imagem da pergunta ${numero(i)} está sem descrição.`);
+    if (i.tipo === 'triagem' && !c.itens.some(d => triagensDe(d).includes(i.id))) problemas.push({ texto: `A triagem ${numero(i)} não controla nenhuma pergunta.`, itemId: i.id });
+    if (!String(i.subgrupo ?? '').trim()) problemas.push({ texto: `A pergunta ${numero(i)} está sem grupo.`, itemId: i.id });
+    if (i.imagem && !(i.descricaoImagem || descricaoDaImagem(i.imagem) || '').trim()) problemas.push({ texto: `A imagem da pergunta ${numero(i)} está sem descrição.`, itemId: i.id, aba: 'imagem' });
   }
-  if (JSON.stringify(c).length > LIMITE_CONTEUDO) problemas.push('O checklist passou do tamanho máximo. Encurte textos ou retire perguntas.');
+  if (JSON.stringify(c).length > LIMITE_CONTEUDO) problemas.push({ texto: 'O checklist passou do tamanho máximo. Encurte textos ou retire perguntas.', itemId: null });
   return problemas;
 }
+
+export const problemasParaPublicar = (...args) => problemasComAlvo(...args).map(p => p.texto);
 
 export const CAMPOS = {
   pergunta: 'Pergunta', dica: 'Dica', comoAveriguar: 'Como verificar', referencia: 'Referência', imagem: 'Imagem',
@@ -194,8 +196,6 @@ export function comparar(antes, depois) {
       || emComum(antes.secoes, new Map(depois.secoes.map(s => [s.id, s]))) !== emComum(depois.secoes, secoesVelhas),
   };
 }
-
-export const contarMudancas = d => d.novas.length + d.arquivadas.length + d.alteradas.length + d.secoes.length + (d.ordemMudou ? 1 : 0);
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 

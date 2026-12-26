@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { IconAlertTriangle, IconCheck, IconDownload } from '@tabler/icons-react';
 import { baixarTudo, lerUltimoBackup } from './nuvem';
 import { baixar, hoje } from './formato';
+import { Aviso, Botao, Pagina, Selo } from './pecas';
 
 const DIAS_ALERTA = 8;
+const diasDesde = iso => Math.floor((Date.now() - Date.parse(iso)) / 86400000);
 
 /** Cópias de segurança: a automática, semanal, e a que a equipe baixa para guardar em outro lugar. */
 export default function Dados() {
@@ -11,10 +14,11 @@ export default function Dados() {
   const [mensagem, setMensagem] = useState(null);
 
   useEffect(() => {
-    lerUltimoBackup().then(setBackup, () => setMensagem({ erro: true, texto: 'Não foi possível ler a data do último backup. Verifique a internet.' }));
+    lerUltimoBackup().then(
+      b => setBackup(b && { ...b, dias: diasDesde(b.feitoEm) }),
+      () => setMensagem({ erro: true, texto: 'Não foi possível ler a data do último backup. Verifique a internet.' }),
+    );
   }, []);
-
-  const dias = backup ? Math.floor((Date.now() - Date.parse(backup.feitoEm)) / 86400000) : null;
 
   async function baixarCopia() {
     setOcupado(true);
@@ -31,20 +35,31 @@ export default function Dados() {
   }
 
   return (
-    <main>
-      <h1>Cópias de segurança</h1>
-      <h2>Automática, toda semana</h2>
-      {backup === undefined && !mensagem && <p role="status">Carregando…</p>}
-      {backup && dias <= DIAS_ALERTA && <p>Última: <strong>{new Date(backup.feitoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</strong>, com {backup.vistorias} vistoria(s). Fica na pasta “Backups” do Google Drive.</p>}
-      {backup && dias > DIAS_ALERTA && <p className="atencao" role="alert"><strong>A última foi há {dias} dias.</strong> Abra o script no Google e veja o que falhou em “Execuções”. Enquanto isso, baixe uma cópia abaixo.</p>}
-      {backup === null && <p className="atencao"><strong>Ainda não foi feita nenhuma.</strong> Ela começa quando o script do Drive é instalado.</p>}
-
-      <h2>Baixar tudo agora</h2>
-      <p>Vistorias recebidas, versões do checklist, rascunho e imagens, em um arquivo. Baixe uma por mês e guarde fora do Google, para o caso de a conta ser perdida.</p>
-      <p role={mensagem?.erro ? 'alert' : 'status'} className={mensagem?.erro ? 'erro' : 'apoio'}>{mensagem?.texto}</p>
-      <div className="ferramentas">
-        <button type="button" className="principal" disabled={ocupado} onClick={baixarCopia}>{ocupado ? 'Baixando…' : 'Baixar tudo'}</button>
+    <Pagina titulo="Backup" sub="Cópias de segurança das vistorias e do checklist">
+      <div role={mensagem?.erro ? 'alert' : 'status'} className={mensagem ? undefined : 'so-leitor'}>
+        {mensagem && <Aviso tom={mensagem.erro ? 'verm' : 'verde'} icone={mensagem.erro ? IconAlertTriangle : IconCheck}>{mensagem.texto}</Aviso>}
       </div>
-    </main>
+
+      {backup === undefined && !mensagem && <div className="bloco" role="status" aria-label="Carregando"><span className="osso" style={{ width: '45%' }} /><span className="osso" /></div>}
+      {backup === null && <Aviso tom="am" icone={IconAlertTriangle}><strong>Ainda não foi feito nenhum backup.</strong> Ele começa quando o script do Drive é instalado.</Aviso>}
+      {backup?.dias > DIAS_ALERTA && (
+        <Aviso tom="am" icone={IconAlertTriangle} role="alert">
+          <strong>O último backup foi há {backup.dias} dias.</strong> Ele deveria ser semanal. No Google, abra o script e veja o que falhou em “Execuções”. Enquanto isso, baixe uma cópia.
+        </Aviso>
+      )}
+      {backup?.dias <= DIAS_ALERTA && (
+        <section className="bloco">
+          <div className="selos"><h2>Backup automático</h2><Selo tom="verde" icone={IconCheck}>Em dia</Selo></div>
+          <p>Último: <strong>{new Date(backup.feitoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</strong>, com {backup.vistorias} {backup.vistorias === 1 ? 'vistoria' : 'vistorias'}.</p>
+          <p className="apoio">Feito toda semana, na pasta “Backups” do Google Drive.</p>
+        </section>
+      )}
+
+      <section className="bloco">
+        <h2>Baixar uma cópia agora</h2>
+        <p>Um arquivo com vistorias, versões do checklist, rascunho e imagens. Baixe um por mês e guarde fora do Google, para o caso de a conta ser perdida.</p>
+        <Botao tipo="principal" icone={IconDownload} disabled={ocupado} onClick={baixarCopia}>{ocupado ? 'Baixando…' : 'Baixar tudo'}</Botao>
+      </section>
+    </Pagina>
   );
 }

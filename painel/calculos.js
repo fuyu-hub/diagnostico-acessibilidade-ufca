@@ -8,7 +8,7 @@ import { indiceDe, normalizar, texto } from './formato.js';
 export const MINIMO_CONFIAVEL = 5;
 export const DIMENSOES = { cidade: 'Cidade', rede: 'Rede', nivel: 'Nível de ensino' };
 
-const FAIXAS = [0, 4, 7, 9].map(minimo => classificarNota(minimo));
+export const FAIXAS = [0, 4, 7, 9].map(minimo => classificarNota(minimo));
 
 // ---------- Leitura de um registro ----------
 
