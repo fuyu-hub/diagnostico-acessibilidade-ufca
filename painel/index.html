@@ -7,8 +7,14 @@
     <meta name="robots" content="noindex" />
     <title>Painel · Caminho Acessível</title>
     <script>
-      document.documentElement.dataset.tema =
-        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+      // Antes de a tela aparecer, para não piscar no tema errado. Continua em aparencia.js
+      (function () {
+        var a = {};
+        try { a = JSON.parse(localStorage.getItem('painel-aparencia')) || {}; } catch (e) { /* sem preferência salva */ }
+        var escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.tema = a.tema === 'claro' || a.tema === 'escuro' ? a.tema : escuro ? 'escuro' : 'claro';
+        if (a.texto === 112 || a.texto === 125) document.documentElement.style.fontSize = a.texto + '%';
+      })();
     </script>
   </head>
   <body>

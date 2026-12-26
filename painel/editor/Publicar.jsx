@@ -1,34 +1,22 @@
 import { useMemo, useState } from 'react';
-import { registrarChecklist } from '../../src/dados/checklist';
-import { CAMPOS, nomeDaSecao, problemasParaPublicar, proximaVersao, resumoSugerido, temImagemPropria, triagensDe } from '../edicao';
-import { Conflito, publicarVersao } from '../nuvem';
+import { IconAlertTriangle, IconPencil } from '@tabler/icons-react';
+import { comparar, problemasComAlvo, proximaVersao, resumoSugerido } from '../edicao';
+import { Aviso, Botao, Marcar, Pagina } from '../pecas';
+import { ir } from '../rota';
+import { useCelular } from '../uso';
 import { descricaoPadrao } from './imagens';
+import { mensagemDeFalha, publicarConteudo } from './publicacao';
 
-/** Publica e devolve o número novo. Usada também para voltar a uma versão antiga. */
-export async function publicarConteudo({ conteudo, resumo, carga, apagarRascunho }) {
-  const versao = proximaVersao(carga.versoes.map(v => v.versao));
-  await publicarVersao({ versao, formato: temImagemPropria(conteudo) ? 2 : 1, conteudo, resumo: resumo.trim(), esperada: carga.atual, apagarRascunho });
-  registrarChecklist(conteudo, versao);
-  return versao;
-}
+const CONTAS = [['alterada', 'alterada', 'alteradas'], ['criada', 'criada', 'criadas'], ['retirada', 'retirada', 'retiradas'], ['secao', 'seção ou grupo', 'seções e grupos'], ['ordem', 'ordem', 'ordens']];
 
-export const mensagemDeFalha = err => (err instanceof Conflito
-  ? 'Outra pessoa publicou enquanto você revisava. Recarregue a página para comparar de novo.'
-  : 'Não foi possível publicar. Nada mudou nos apps. Verifique a internet e tente de novo.');
-
-function mostrar(campo, item, conteudo) {
-  if (campo === 'dependeDe') return triagensDe(item).map(id => conteudo.itens.find(i => i.id === id)?.pergunta ?? id).join('; ') || '(nenhuma)';
-  if (campo === 'secaoId') return nomeDaSecao(conteudo.secoes.find(s => s.id === item.secaoId));
-  return item[campo] || '(vazio)';
-}
-
-export default function Publicar({ rascunho, diferencas: d, onPublicada }) {
-  const { carga, conteudo, salvar } = rascunho;
-  const problemas = useMemo(() => problemasParaPublicar(conteudo, descricaoPadrao), [conteudo]);
-  const [resumo, setResumo] = useState(() => resumoSugerido(d, conteudo));
+export default function Publicar({ rascunho, mudancas, topo, onPublicada }) {
+  const { carga, conteudo, salvar, estado } = rascunho;
+  const problemas = useMemo(() => problemasComAlvo(conteudo, descricaoPadrao), [conteudo]);
+  const [resumo, setResumo] = useState(() => resumoSugerido(comparar(carga.publicado, conteudo), conteudo));
   const [conferi, setConferi] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
+  const celular = useCelular();
   const versao = proximaVersao(carga.versoes.map(v => v.versao));
 
   async function publicar() {
@@ -37,56 +25,57 @@ export default function Publicar({ rascunho, diferencas: d, onPublicada }) {
     try {
       // O rascunho salvo primeiro: se outra aba o mudou, a publicação para aqui
       if (!(await salvar())) throw new Error();
-      onPublicada(await publicarConteudo({ conteudo, resumo, carga, apagarRascunho: true }));
+      await onPublicada(await publicarConteudo({ conteudo, resumo, carga, apagarRascunho: true }));
     } catch (err) {
       setErro(mensagemDeFalha(err));
       setOcupado(false);
     }
   }
 
+  const impedido = ocupado || !conferi || !resumo.trim() || problemas.length > 0 || mudancas.length === 0 || estado === 'conflito';
+  const botao = <Botao tipo="principal" disabled={impedido} onClick={publicar}>{ocupado ? 'Publicando…' : `Publicar versão ${versao}`}</Botao>;
+
   return (
-    <section aria-labelledby="t-publicar">
-      <h2 id="t-publicar">Revisar e publicar a versão {versao}</h2>
+    <Pagina titulo={`Publicar a versão ${versao}`} sub="Vale para as vistorias novas. As já começadas continuam como estão." volta={{ para: ['checklist'], nome: 'Checklist' }} rodape={botao}>
+      {topo}
       {problemas.length > 0 && (
-        <div className="atencao">
-          <p><strong>Corrija antes de publicar:</strong></p>
-          <ul>{problemas.slice(0, 20).map(p => <li key={p}>{p}</li>)}</ul>
-        </div>
+        <section className="bloco corrigir">
+          <h2><IconAlertTriangle size={24} aria-hidden="true" />Corrija {problemas.length === 1 ? '1 ponto' : `${problemas.length} pontos`} antes de publicar</h2>
+          <ul className="lista">
+            {problemas.slice(0, 20).map(p => (
+              <li key={p.texto} className="linha-acao"><div>{p.texto}</div>{p.itemId && conteudo.itens.some(i => i.id === p.itemId) && <Botao icone={IconPencil} onClick={() => ir('checklist', 'pergunta', p.itemId, ...(p.aba ? [p.aba] : []))}>Corrigir</Botao>}</li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      {d.secoes.length > 0 && <><h3>Seções</h3><ul className="diferencas">{d.secoes.map(s => <li key={s}>{s}</li>)}</ul></>}
-      {d.novas.length > 0 && <><h3>Perguntas novas ({d.novas.length})</h3><ul className="diferencas">{d.novas.map(i => <li key={i.id}>{i.pergunta || 'Sem texto'}</li>)}</ul></>}
-      {d.arquivadas.length > 0 && <><h3>Perguntas retiradas ({d.arquivadas.length})</h3><ul className="diferencas">{d.arquivadas.map(i => <li key={i.id}>{i.pergunta}</li>)}</ul></>}
-      {d.alteradas.length > 0 && (
-        <>
-          <h3>Perguntas alteradas ({d.alteradas.length})</h3>
-          {d.alteradas.map(({ antes, depois, campos }) => (
-            <details key={depois.id}>
-              <summary><span>{depois.pergunta || 'Sem texto'}</span><small>{campos.map(c => CAMPOS[c]).join(', ')}</small></summary>
-              {campos.map(c => (
-                <dl key={c}>
-                  <div><dt>{CAMPOS[c]}, antes</dt><dd>{mostrar(c, antes, carga.publicado)}</dd></div>
-                  <div><dt>{CAMPOS[c]}, depois</dt><dd>{mostrar(c, depois, conteudo)}</dd></div>
-                </dl>
-              ))}
-            </details>
-          ))}
-        </>
-      )}
-      {d.ordemMudou && <p>A ordem das perguntas ou seções mudou.</p>}
+      <section className="bloco">
+        <div className="titulo-nota"><h2>O que vai mudar</h2>{mudancas.length > 0 && <Botao tipo="texto" onClick={() => ir('checklist', 'mudancas')}>Ver uma a uma</Botao>}</div>
+        {mudancas.length === 0 ? <p>Nenhuma mudança por publicar.</p> : (
+          <ul className="contas">
+            {CONTAS.map(([t, um, varios]) => [mudancas.filter(m => m.tipo === t).length, um, varios]).filter(([n]) => n > 0).map(([n, um, varios]) => <li key={um}><strong>{n}</strong>{n === 1 ? um : varios}</li>)}
+          </ul>
+        )}
+      </section>
 
-      <div className="campos">
-        <label>
-          O que mudou, para o aviso no app
-          <textarea rows={5} maxLength={2000} value={resumo} onChange={e => setResumo(e.target.value)} />
-        </label>
-        <p className="apoio">Vistorias já criadas não mudam. As novas passam a usar a versão {versao}.</p>
-        <label className="opcao"><input type="checkbox" checked={conferi} onChange={e => setConferi(e.target.checked)} /> Conferi os textos e as medidas com a norma</label>
-        <p role="alert" className="erro">{erro}</p>
-        <button type="button" className="principal" disabled={ocupado || !conferi || !resumo.trim() || problemas.length > 0} onClick={publicar}>
-          {ocupado ? 'Publicando…' : `Publicar versão ${versao}`}
-        </button>
+      <div className="edicao">
+        <section className="bloco">
+          <h2>Aviso para quem usa o app</h2>
+          <div className="campo">
+            <label htmlFor="resumo">O que mudou</label>
+            <p className="apoio">Já veio preenchido com as mudanças. Ajuste se quiser.</p>
+            <textarea id="resumo" rows={6} maxLength={2000} value={resumo} onChange={e => setResumo(e.target.value)} />
+          </div>
+        </section>
+        <aside aria-label="Como o aviso aparece">
+          <h3>Como o aviso aparece</h3>
+          <div className="celular do-aviso"><h3>O checklist foi atualizado</h3><p className="apoio">Versão {versao}</p><p>{resumo || 'Escreva o que mudou.'}</p></div>
+        </aside>
       </div>
-    </section>
+
+      <Marcar checked={conferi} onChange={e => setConferi(e.target.checked)}>Conferi os textos e as medidas com a norma</Marcar>
+      <div role="alert" className={erro ? undefined : 'so-leitor'}>{erro && <Aviso tom="verm" icone={IconAlertTriangle}>{erro}</Aviso>}</div>
+      {!celular && <div>{botao}</div>}
+    </Pagina>
   );
 }

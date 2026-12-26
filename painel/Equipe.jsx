@@ -1,26 +1,56 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  IconAlertTriangle, IconChartBar, IconClipboardList, IconCloudDownload, IconDeviceDesktop, IconLetterCase, IconListCheck, IconLogout, IconMoon, IconSun,
+} from '@tabler/icons-react';
 import { registrarChecklist, temChecklist } from '../src/dados/checklist';
 import { lerVersoes, listarColeta, sair } from './nuvem';
+import { TEXTOS, mudarAparencia, useAparencia } from './aparencia';
+import { Alterna, Aviso, Botao, Carregando, Janela, Pagina } from './pecas';
+import { ir, partesDe, useEndereco } from './rota';
+import { ContextoAparencia, usePerguntar } from './uso';
 import Analise from './Analise';
 import Coleta from './Coleta';
 import Dados from './Dados';
 import Importar from './Importar';
 import Checklist from './editor/Checklist';
+import { useRascunho } from './editor/useRascunho';
 import Vistoria from './Vistoria';
 
-const ABAS = { analise: 'Análise', vistorias: 'Vistorias', checklist: 'Checklist', dados: 'Backup' };
+const AREAS = [
+  ['analise', 'Análise', IconChartBar], ['vistorias', 'Vistorias', IconClipboardList],
+  ['checklist', 'Checklist', IconListCheck], ['backup', 'Backup', IconCloudDownload],
+];
+
+function Aparencia({ onFechar, onSair }) {
+  const a = useAparencia();
+  return (
+    <Janela titulo="Aparência" estreita onFechar={onFechar}>
+      <div className="campo">
+        <h3>Tema</h3>
+        <Alterna rotulo="Tema" opcoes={[['claro', 'Claro', IconSun], ['escuro', 'Escuro', IconMoon], ['auto', 'Do aparelho', IconDeviceDesktop]]} valor={a.tema} onMudar={tema => mudarAparencia({ tema })} />
+      </div>
+      <div className="campo">
+        <h3>Tamanho do texto</h3>
+        <Alterna rotulo="Tamanho do texto" opcoes={TEXTOS} valor={a.texto} onMudar={texto => mudarAparencia({ texto })} />
+      </div>
+      <Botao icone={IconLogout} cheio onClick={onSair}>Sair do painel</Botao>
+    </Janela>
+  );
+}
 
 /** Área de quem entrou: carrega a coleta uma vez e a divide entre as telas. */
 export default function Equipe() {
-  const [aba, setAba] = useState('analise');
+  const [area, ...resto] = partesDe(useEndereco());
   const [registros, setRegistros] = useState(null);
   const [erro, setErro] = useState('');
-  const [abertaId, setAbertaId] = useState(null);
   const [aviso, setAviso] = useState('');
-  const [importando, setImportando] = useState(false);
-
-  // Mudanças ainda não salvas no editor: sair da tela as perderia
-  const sairDoEditor = useRef(() => true);
+  const [aparencia, setAparencia] = useState(false);
+  // Guardados aqui para continuarem iguais ao voltar de uma vistoria
+  const [filtrosAnalise, setFiltrosAnalise] = useState(null);
+  const [filtrosLista, setFiltrosLista] = useState(null);
+  const rascunho = useRascunho(area === 'checklist');
+  const perguntar = usePerguntar();
+  const { emUso } = useAparencia();
 
   // As versões vêm antes: a nota de cada vistoria depende das perguntas da versão dela
   const carregar = useCallback(() => Promise.all([listarColeta(), lerVersoes()]).then(
@@ -34,54 +64,67 @@ export default function Equipe() {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const aberta = registros?.find(r => r.id === abertaId);
+  async function sairDoPainel() {
+    setAparencia(false);
+    if (rascunho.pendente && !(await rascunho.salvar())
+      && !(await perguntar({ titulo: 'Sair sem salvar?', texto: 'As últimas mudanças do checklist não foram salvas e serão perdidas.', confirmar: 'Sair sem salvar', perigo: true }))) return;
+    sair();
+  }
 
   function irPara(destino) {
-    if (aba === 'checklist' && destino !== aba && !sairDoEditor.current()) return;
-    setAba(destino);
-    setAbertaId(null);
     setAviso('');
-    setImportando(false);
+    ir(destino);
   }
 
   function aoExcluir(id) {
     setRegistros(lista => lista.filter(r => r.id !== id));
-    irPara('vistorias');
     setAviso('Vistoria excluída da coleta. Apague também a cópia no Google Drive.');
+    ir('vistorias');
   }
 
   let tela;
-  if (aba === 'checklist') {
-    tela = <Checklist podeSair={sairDoEditor} />;
-  } else if (aba === 'dados') {
+  if (area === 'checklist') {
+    tela = <Checklist rascunho={rascunho} partes={resto} />;
+  } else if (area === 'backup') {
     tela = <Dados />;
-  } else if (aberta) {
-    tela = <Vistoria registro={aberta} voltarPara={ABAS[aba]} onVoltar={() => setAbertaId(null)} onExcluida={aoExcluir} />;
   } else if (!registros) {
-    tela = <main>{!erro && <p role="status">Carregando…</p>}</main>;
-  } else if (aba === 'analise') {
-    tela = <Analise registros={registros.filter(temChecklist)} onAbrir={setAbertaId} />;
-  } else if (importando) {
-    tela = <Importar registros={registros} onGravadas={carregar} onVoltar={() => setImportando(false)} />;
+    const titulo = area === 'vistorias' ? 'Vistorias' : 'Análise geral';
+    tela = erro
+      ? <Pagina titulo={titulo}><Aviso tom="verm" icone={IconAlertTriangle} role="alert" acao={<Botao onClick={carregar}>Tentar de novo</Botao>}>{erro}</Aviso></Pagina>
+      : <Carregando titulo={titulo} />;
+  } else if (area === 'vistorias' && resto[0] === 'importar') {
+    tela = <Importar registros={registros} onGravadas={carregar} />;
+  } else if (area === 'vistorias' && resto[0]) {
+    const registro = registros.find(r => r.id === resto[0]);
+    tela = registro
+      ? <Vistoria key={registro.id} registro={registro} aba={resto[1]} onExcluida={aoExcluir} />
+      : <Pagina titulo="Vistoria não encontrada" volta={{ para: ['vistorias'], nome: 'Vistorias' }}><p>Ela pode ter sido excluída da coleta.</p></Pagina>;
+  } else if (area === 'vistorias') {
+    tela = <Coleta registros={registros} aviso={aviso} filtros={filtrosLista} onFiltros={setFiltrosLista} onAtualizar={carregar} erro={erro} />;
   } else {
-    tela = <Coleta registros={registros} aviso={aviso} onImportar={() => { setAviso(''); setImportando(true); }} onAbrir={id => { setAviso(''); setAbertaId(id); }} />;
+    tela = <Analise registros={registros.filter(temChecklist)} filtros={filtrosAnalise} onFiltros={setFiltrosAnalise} />;
   }
 
+  const ativa = AREAS.some(([id]) => id === area) ? area : 'analise';
   return (
-    <>
-      <header className="topo">
-        <img src="/favicon.svg" alt="" width="32" height="32" />
-        <strong>Painel da equipe</strong>
-        <nav aria-label="Telas do painel">
-          {Object.entries(ABAS).map(([id, nome]) => (
-            <button key={id} type="button" className="texto" aria-current={aba === id ? 'page' : undefined} onClick={() => irPara(id)}>{nome}</button>
-          ))}
-        </nav>
-        {['analise', 'vistorias'].includes(aba) && <button type="button" onClick={carregar}>Atualizar</button>}
-        <button type="button" onClick={() => { if (sairDoEditor.current()) sair(); }}>Sair</button>
-      </header>
-      {erro && <p role="alert" className="erro faixa-erro">{erro}</p>}
-      {tela}
-    </>
+    <ContextoAparencia.Provider value={() => setAparencia(true)}>
+      <div className="casca">
+        <aside className="lateral" aria-label="Menu">
+          <div className="marca"><img src="/favicon.svg" alt="" width="36" height="36" /><span><strong>Painel da equipe</strong><small>Caminho Acessível</small></span></div>
+          <nav aria-label="Telas do painel">
+            {AREAS.map(([id, nome, Icone]) => (
+              <button key={id} type="button" aria-current={ativa === id ? 'page' : undefined} onClick={() => irPara(id)}><Icone size={22} aria-hidden="true" /><span>{nome}</span></button>
+            ))}
+          </nav>
+          <div className="lateral-fim">
+            <Alterna rotulo="Tema" opcoes={[['claro', 'Claro', IconSun], ['escuro', 'Escuro', IconMoon]]} valor={emUso} onMudar={tema => mudarAparencia({ tema })} />
+            <Botao icone={IconLetterCase} onClick={() => setAparencia(true)}>Tamanho do texto</Botao>
+            <Botao icone={IconLogout} onClick={sairDoPainel}>Sair</Botao>
+          </div>
+        </aside>
+        {tela}
+      </div>
+      {aparencia && <Aparencia onFechar={() => setAparencia(false)} onSair={sairDoPainel} />}
+    </ContextoAparencia.Provider>
   );
 }

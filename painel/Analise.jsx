@@ -1,163 +1,178 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { IconAlertTriangle, IconDownload, IconFilter, IconSearch, IconUpload } from '@tabler/icons-react';
 import { classificarNota } from '../src/dados/classificacao';
 import {
-  DIMENSOES, MINIMO_CONFIAVEL, analisar, analiseParaCsv, comparar, importada, maisRecentes, opcoesDe, parecidos, recortar,
+  DIMENSOES, FAIXAS, MINIMO_CONFIAVEL, analisar, analiseParaCsv, comparar, importada, maisRecentes, opcoesDe, parecidos, recortar,
 } from './calculos';
 import { baixar, dataBr, hoje, localDe, texto } from './formato';
+import { Alterna, Aviso, Botao, Janela, LinhaBarra, Marcar, Pagina } from './pecas';
+import { ir } from './rota';
+import { useCelular } from './uso';
 
-const SEM_FILTRO = { cidade: null, rede: null, nivel: null, de: '', ate: '', origem: null };
+const VAZIO = { cidade: null, rede: null, nivel: null, periodo: 'tudo', de: '', ate: '', origem: null, soRecentes: true };
+const PERIODOS = { tudo: 'Todo o período', mes: 'Últimos 30 dias', ano: 'Este ano', datas: 'Escolher datas…' };
 const vistorias = n => `${n} ${n === 1 ? 'vistoria' : 'vistorias'}`;
+const frase = s => s.charAt(0) + s.slice(1).toLowerCase();
+const semNumero = s => s.replace(/^\d+\.\s*/, '');
 
-/** Tabela em que uma coluna é uma barra: o gráfico e os números são a mesma coisa. */
-function TabelaBarras({ titulo, colunas, linhas }) {
-  return (
-    <table className="barras">
-      <caption>{titulo}</caption>
-      <thead><tr>{colunas.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
-      <tbody>
-        {linhas.map(l => (
-          <tr key={l.chave}>
-            <th scope="row">{l.nome}</th>
-            <td>
-              <span className="medida">
-                <span className="trilho" aria-hidden="true"><span style={{ width: `${l.parte}%`, background: l.cor }} /></span>
-                <strong>{l.valor}</strong>
-              </span>
-            </td>
-            <td>{l.base}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
+const haDias = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); };
+const datasDe = f => ({ mes: { de: haDias(30), ate: '' }, ano: { de: `${hoje().slice(0, 4)}-01-01`, ate: '' }, datas: { de: f.de, ate: f.ate } }[f.periodo] ?? { de: '', ate: '' });
 
-const linhaDeNota = ({ chave, nome, media, n }) => ({
-  chave, nome, parte: (media ?? 0) * 10, valor: classificarNota(media).notaFormatada, base: n ? vistorias(n) : 'Não se aplica',
-});
-
-export default function Analise({ registros, onAbrir }) {
-  const [filtros, setFiltros] = useState(SEM_FILTRO);
-  const [soRecentes, setSoRecentes] = useState(true);
+export default function Analise({ registros, filtros, onFiltros }) {
+  const f = filtros ?? VAZIO;
   const [dimensao, setDimensao] = useState('cidade');
   const [todosItens, setTodosItens] = useState(false);
+  const [janela, setJanela] = useState(''); // '' | filtros | parecidos
+  const celular = useCelular();
+  const id = useId();
 
-  const recorte = useMemo(() => recortar(registros, filtros), [registros, filtros]);
-  const base = useMemo(() => (soRecentes ? maisRecentes(recorte) : recorte), [recorte, soRecentes]);
+  const recorte = useMemo(() => recortar(registros, { ...f, ...datasDe(f) }), [registros, f]);
+  const base = useMemo(() => (f.soRecentes ? maisRecentes(recorte) : recorte), [recorte, f.soRecentes]);
   const a = useMemo(() => analisar(base), [base]);
   const grupos = useMemo(() => comparar(base, dimensao), [base, dimensao]);
-  const pares = useMemo(() => (soRecentes ? parecidos(base) : []), [base, soRecentes]);
+  const pares = useMemo(() => (f.soRecentes ? parecidos(base) : []), [base, f.soRecentes]);
 
-  const mudar = (campo, valor) => setFiltros(f => ({ ...f, [campo]: valor }));
-  const filtrando = JSON.stringify(filtros) !== JSON.stringify(SEM_FILTRO);
+  const mudar = campos => onFiltros({ ...f, ...campos });
+  const temImportada = registros.some(importada);
+  const ligados = [f.cidade !== null, f.rede !== null, f.nivel !== null, f.periodo !== 'tudo', f.origem !== null, !f.soRecentes].filter(Boolean).length;
+  const extras = [f.origem !== null, !f.soRecentes].filter(Boolean).length;
   const deFora = recorte.length - base.length;
-  const itens = todosItens ? a.itens : a.itens.slice(0, 10);
+  const itens = todosItens ? a.itens : a.itens.slice(0, 5);
+  const geral = classificarNota(a.media);
 
-  return (
-    <main>
-      <h1>Análise geral</h1>
-
-      <div className="ferramentas filtros" role="group" aria-label="Filtros">
-        {Object.entries(DIMENSOES).map(([d, rotulo]) => (
-          <label key={d}>
-            {rotulo}
-            <select value={filtros[d] === null ? 'todas' : `v:${filtros[d]}`} onChange={e => mudar(d, e.target.value === 'todas' ? null : e.target.value.slice(2))}>
-              <option value="todas">{d === 'nivel' ? 'Todos' : 'Todas'}</option>
-              {opcoesDe(registros, d).map(o => <option key={o.chave} value={`v:${o.chave}`}>{o.rotulo}</option>)}
-            </select>
-          </label>
-        ))}
-        {registros.some(importada) && (
-          <label>
-            Origem
-            <select value={filtros.origem ?? ''} onChange={e => mudar('origem', e.target.value || null)}>
-              <option value="">Todas</option>
-              <option value="app">Enviadas pelo app</option>
-              <option value="importada">Importadas</option>
-            </select>
-          </label>
-        )}
-        <label>De<input type="date" value={filtros.de} max={filtros.ate || undefined} onChange={e => mudar('de', e.target.value)} /></label>
-        <label>Até<input type="date" value={filtros.ate} min={filtros.de || undefined} onChange={e => mudar('ate', e.target.value)} /></label>
-        {filtrando && <button type="button" onClick={() => setFiltros(SEM_FILTRO)}>Limpar filtros</button>}
-      </div>
-      <label className="opcao">
-        <input type="checkbox" checked={soRecentes} onChange={e => setSoRecentes(e.target.checked)} />
-        Contar só a vistoria mais recente de cada local
-      </label>
-
-      <p role="status" className="apoio">
-        Análise de {vistorias(base.length)}.{deFora > 0 && ` ${vistorias(deFora)} ${deFora === 1 ? 'anterior' : 'anteriores'} do mesmo local ${deFora === 1 ? 'ficou' : 'ficaram'} de fora.`}
-      </p>
-
-      {base.length === 0 ? (
-        <p className="vazio">{registros.length ? 'Nenhuma vistoria corresponde aos filtros.' : 'A análise aparece aqui quando chegarem as primeiras vistorias.'}</p>
-      ) : (
+  const campo = (chave, rotulo, conteudo) => <div key={chave} className="campo compacto"><label htmlFor={id + chave}>{rotulo}</label>{conteudo(id + chave)}</div>;
+  const principais = pre => (
+    <>
+      {Object.entries(DIMENSOES).map(([d, rotulo]) => campo(pre + d, rotulo, i => (
+        <select id={i} value={f[d] === null ? 'todas' : `v:${f[d]}`} onChange={e => mudar({ [d]: e.target.value === 'todas' ? null : e.target.value.slice(2) })}>
+          <option value="todas">{d === 'nivel' ? 'Todos' : 'Todas'}</option>
+          {opcoesDe(registros, d).map(o => <option key={o.chave} value={`v:${o.chave}`}>{o.rotulo}</option>)}
+        </select>
+      )))}
+      {campo(`${pre}periodo`, 'Período', i => (
+        <select id={i} value={f.periodo} onChange={e => mudar({ periodo: e.target.value })}>{Object.entries(PERIODOS).map(([v, nome]) => <option key={v} value={v}>{nome}</option>)}</select>
+      ))}
+      {f.periodo === 'datas' && (
         <>
-          {base.length < MINIMO_CONFIAVEL && (
-            <p className="atencao"><strong>Poucas vistorias.</strong> Com menos de {MINIMO_CONFIAVEL}, uma única escola muda muito as médias. Use os números só como indício.</p>
-          )}
-
-          <div className="resumo">
-            <section aria-labelledby="t-media">
-              <h2 id="t-media">IAA médio</h2>
-              <p className="numero">{classificarNota(a.media).notaFormatada}</p>
-              <p className="apoio">De 0 a 10, {classificarNota(a.media).rotulo.toLowerCase()}</p>
-            </section>
-            <TabelaBarras titulo="Vistorias por faixa do IAA" colunas={['Faixa', 'Quantidade', 'Parte do total']}
-              linhas={a.faixas.map(f => ({
-                chave: f.rotulo, nome: f.rotulo.toLowerCase(), cor: f.cor, valor: f.n,
-                parte: (f.n / a.total) * 100, base: `${Math.round((f.n / a.total) * 100)}%`,
-              }))} />
-          </div>
-
-          <TabelaBarras titulo="IAA médio por categoria, da pior para a melhor" colunas={['Categoria', 'IAA médio', 'Base']}
-            linhas={a.secoes.map(s => linhaDeNota({ ...s, chave: s.id }))} />
-
-          <TabelaBarras titulo="Itens mais descumpridos" colunas={['Item', 'Respostas “Não”', 'Base']}
-            linhas={itens.map(i => ({
-              chave: i.id, nome: `${i.numero}. ${i.pergunta}`, parte: i.pct, valor: `${Math.round(i.pct)}%`, base: `${i.nao} de ${i.aplicaveis}`,
-            }))} />
-          <p className="apoio">A base conta só as vistorias em que o item se aplica.</p>
-          {a.itens.length > 10 && (
-            <button type="button" className="texto" aria-expanded={todosItens} onClick={() => setTodosItens(v => !v)}>
-              {todosItens ? 'Mostrar só os 10 primeiros' : `Mostrar todos os ${a.itens.length} itens com algum “Não”`}
-            </button>
-          )}
-
-          <label className="comparar">
-            Comparar por
-            <select value={dimensao} onChange={e => setDimensao(e.target.value)}>
-              {Object.entries(DIMENSOES).map(([d, rotulo]) => <option key={d} value={d}>{rotulo}</option>)}
-            </select>
-          </label>
-          <TabelaBarras titulo={`IAA médio por ${DIMENSOES[dimensao].toLowerCase()}`} colunas={[DIMENSOES[dimensao], 'IAA médio', 'Base']}
-            linhas={grupos.map(g => linhaDeNota({ ...g, nome: g.rotulo }))} />
-          {dimensao === 'nivel' && <p className="apoio">Escola com mais de um nível entra em cada um deles.</p>}
-
-          {pares.length > 0 && (
-            <details>
-              <summary><span>Endereços parecidos para conferir ({pares.length})</span></summary>
-              <p className="apoio">Podem ser o mesmo local escrito de outro jeito, ou blocos diferentes. Hoje contam separados.</p>
-              <ul>
-                {pares.map(par => (
-                  <li key={par.map(r => r.id).join()}>
-                    {par.map(r => (
-                      <button key={r.id} type="button" className="texto" onClick={() => onAbrir(r.id)}>
-                        {localDe(r)}, {texto(r.ficha?.cidade)} ({dataBr(r.ficha?.data) || dataBr(r.enviadaEm)})
-                      </button>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
-          <div className="ferramentas">
-            <button type="button" onClick={() => baixar(`analise-${hoje()}.csv`, analiseParaCsv(base), 'text/csv;charset=utf-8')}>Baixar análise em CSV</button>
-          </div>
+          {campo(`${pre}de`, 'De', i => <input id={i} type="date" value={f.de} max={f.ate || undefined} onChange={e => mudar({ de: e.target.value })} />)}
+          {campo(`${pre}ate`, 'Até', i => <input id={i} type="date" value={f.ate} min={f.de || undefined} onChange={e => mudar({ ate: e.target.value })} />)}
         </>
       )}
-    </main>
+    </>
+  );
+
+  const semNada = base.length === 0;
+  return (
+    <Pagina titulo="Análise geral"
+      sub={registros.length > 0 && <span role="status">{vistorias(base.length)}{f.soRecentes ? ', a mais recente de cada local' : ', com todas de cada local'}{deFora > 0 && ` (${deFora} ${deFora === 1 ? 'anterior ficou' : 'anteriores ficaram'} de fora)`}</span>}
+      acoes={!semNada && <Botao icone={IconDownload} onClick={() => baixar(`analise-${hoje()}.csv`, analiseParaCsv(base), 'text/csv;charset=utf-8')}>Baixar planilha</Botao>}
+    >
+      {registros.length > 0 && (celular ? (
+        <div className="linha-botoes">
+          <Botao icone={IconFilter} onClick={() => setJanela('filtros')}>{ligados ? `Filtros (${ligados})` : 'Filtros'}</Botao>
+          {ligados > 0 && <Botao tipo="texto" onClick={() => onFiltros(VAZIO)}>Limpar</Botao>}
+        </div>
+      ) : (
+        <div className="filtros" role="group" aria-label="Filtros">
+          {principais('p')}
+          <div className="linha-botoes">
+            <Botao icone={IconFilter} onClick={() => setJanela('filtros')}>{extras ? `Mais filtros (${extras})` : 'Mais filtros'}</Botao>
+            {ligados > 0 && <Botao tipo="texto" onClick={() => onFiltros(VAZIO)}>Limpar</Botao>}
+          </div>
+        </div>
+      ))}
+
+      {semNada && (
+        <section className="bloco">
+          <h2>{registros.length ? 'Nenhuma vistoria com estes filtros' : 'Ainda não há vistorias para analisar'}</h2>
+          <p>{registros.length ? 'Mude ou limpe os filtros para ver a análise.' : 'A análise aparece aqui quando a primeira vistoria for concluída no app. Se você tem vistorias antigas, pode importá-las.'}</p>
+          {registros.length ? <Botao onClick={() => onFiltros(VAZIO)}>Limpar filtros</Botao> : <Botao tipo="principal" icone={IconUpload} onClick={() => ir('vistorias', 'importar')}>Importar vistorias antigas</Botao>}
+        </section>
+      )}
+
+      {!semNada && (
+        <>
+          {base.length < MINIMO_CONFIAVEL && (
+            <Aviso tom="am" icone={IconAlertTriangle}><strong>São poucas vistorias.</strong> Com menos de {MINIMO_CONFIAVEL}, uma única escola muda muito as médias. Use os números só como indício.</Aviso>
+          )}
+
+          <div className="duas">
+            <section className="bloco">
+              <h2>IAA médio</h2>
+              <div className="media"><strong>{geral.notaFormatada}</strong><div>{frase(geral.rotulo)}<p className="apoio">de 0 a 10</p></div></div>
+              <div className="regua" aria-hidden="true">
+                {FAIXAS.map(x => <span key={x.rotulo} style={{ background: x.dot }} />)}
+                {a.media !== null && <i style={{ left: `${a.media * 10}%` }} />}
+                <small>0</small><small>4</small><small>7</small><small><span>9</span><span>10</span></small>
+              </div>
+            </section>
+            <section className="bloco">
+              <h2>Como as vistorias se dividem</h2>
+              <div className="partes" aria-hidden="true">{a.faixas.filter(x => x.n).map(x => <span key={x.rotulo} style={{ flex: `${x.n} 1 0`, background: x.cor }} />)}</div>
+              <ul className="legenda">{a.faixas.map(x => <li key={x.rotulo}><span style={{ background: x.cor }} aria-hidden="true" />{frase(x.rotulo)}<strong>{x.n}</strong></li>)}</ul>
+            </section>
+          </div>
+
+          <section className="bloco">
+            <div><h2>IAA médio por categoria</h2><p className="apoio">Da pior para a melhor</p></div>
+            <ul className="barras">
+              {a.secoes.map(s => (
+                <LinhaBarra key={s.id} nome={semNumero(s.nome)} parte={(s.media ?? 0) * 10} valor={classificarNota(s.media).notaFormatada}
+                  base={a.secoes.every(x => x.n === base.length) ? null : s.n ? vistorias(s.n) : 'Não se aplica'} />
+              ))}
+            </ul>
+          </section>
+
+          {a.itens.length > 0 && (
+            <section className="bloco">
+              <div><h2>O que mais falha nas escolas</h2><p className="apoio">Itens com mais respostas “Não conforme”, só onde o item se aplica</p></div>
+              <ul className="barras riscadas">
+                {itens.map(i => <LinhaBarra key={i.id} nome={<><b>{i.numero}</b>&ensp;{i.pergunta}</>} parte={i.pct} valor={`${Math.round(i.pct)}%`} base={`${i.nao} de ${i.aplicaveis}`} />)}
+              </ul>
+              {a.itens.length > 5 && <Botao tipo="texto" aria-expanded={todosItens} onClick={() => setTodosItens(v => !v)}>{todosItens ? 'Mostrar só os 5 primeiros' : `Ver todos os ${a.itens.length} itens`}</Botao>}
+            </section>
+          )}
+
+          <section className="bloco">
+            <h2>Comparar as médias</h2>
+            <div className="comparar"><Alterna rotulo="Comparar por" valor={dimensao} onMudar={setDimensao} opcoes={[['cidade', 'Cidade'], ['rede', 'Rede'], ['nivel', 'Nível']]} /></div>
+            <ul className="barras">{grupos.map(g => <LinhaBarra key={g.chave} nome={g.rotulo} parte={(g.media ?? 0) * 10} valor={classificarNota(g.media).notaFormatada} base={g.n ? vistorias(g.n) : 'Não se aplica'} />)}</ul>
+            {dimensao === 'nivel' && <p className="apoio">Escola com mais de um nível entra em cada um deles.</p>}
+          </section>
+
+          {pares.length > 0 && (
+            <Aviso tom="azul" icone={IconSearch} acao={<Botao onClick={() => setJanela('parecidos')}>Conferir</Botao>}>
+              <strong>{pares.length} {pares.length === 1 ? 'par' : 'pares'} de endereços parecidos.</strong> Pode ser o mesmo local escrito de dois jeitos.
+            </Aviso>
+          )}
+        </>
+      )}
+
+      {janela === 'filtros' && (
+        <Janela titulo="Filtros" onFechar={() => setJanela('')} botoes={(
+          <><Botao onClick={() => onFiltros(VAZIO)}>Limpar</Botao><Botao tipo="principal" onClick={() => setJanela('')}>Ver {vistorias(base.length)}</Botao></>
+        )}>
+          <div className="filtros">{principais('j')}</div>
+          {temImportada && campo('jorigem', 'Origem', i => (
+            <select id={i} value={f.origem ?? ''} onChange={e => mudar({ origem: e.target.value || null })}>
+              <option value="">Todas</option><option value="app">Enviadas pelo app</option><option value="importada">Importadas</option>
+            </select>
+          ))}
+          <Marcar checked={f.soRecentes} onChange={e => mudar({ soRecentes: e.target.checked })}>Contar só a vistoria mais recente de cada local</Marcar>
+        </Janela>
+      )}
+      {janela === 'parecidos' && (
+        <Janela titulo="Endereços parecidos" onFechar={() => setJanela('')}>
+          <p>Podem ser o mesmo local escrito de outro jeito, ou blocos diferentes. Hoje contam separados.</p>
+          <ul className="lista">
+            {pares.map(par => (
+              <li key={par.map(r => r.id).join()} style={{ padding: '10px 0' }}>
+                {par.map(r => <button key={r.id} type="button" className="local" onClick={() => ir('vistorias', r.id)}><strong>{localDe(r)}</strong><small>{texto(r.ficha?.cidade)} · {dataBr(r.ficha?.data) || dataBr(r.enviadaEm)}</small></button>)}
+              </li>
+            ))}
+          </ul>
+        </Janela>
+      )}
+    </Pagina>
   );
 }
