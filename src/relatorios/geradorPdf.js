@@ -342,7 +342,7 @@ function desenharIaa(doc, grupos, respostas) {
   doc.setFont(FONTE, 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(...CINZA_TEXTO);
-  doc.text(pendentes > 0 ? 'CLASSIFICAÇÃO (PARCIAL / PRELIMINAR)' : 'CLASSIFICAÇÃO', px, py, { charSpace: 1 });
+  doc.text(pendentes > 0 ? 'CLASSIFICAÇÃO PARCIAL' : 'CLASSIFICAÇÃO', px, py, { charSpace: 1 });
   py += 7;
   doc.setFontSize(14);
   doc.setTextColor(...PRETO);
@@ -363,7 +363,7 @@ function desenharIaa(doc, grupos, respostas) {
   doc.setFont(FONTE, 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...CINZA_TEXTO);
-  const yBarra = y + 40;
+  const yBarra = y + 43;
   if (geral.pct !== null && geral.pct !== undefined) {
     doc.text(`Conformidade de ${String(geral.pct).replace('.', ',')}% entre os itens avaliados`, px, yBarra - 3);
   }
@@ -381,7 +381,7 @@ function desenharIaa(doc, grupos, respostas) {
   ];
   if (pendentes) legenda.push(['Pendente', pendentes, BRANCO]);
   doc.setFontSize(7.5);
-  const nCols = 3;
+  const nCols = 2;
   legenda.forEach(([nome, valor, rgb], i) => {
     const lx = px + (i % nCols) * (pw / nCols);
     const ly = yBarra + 10.2 + Math.floor(i / nCols) * 5.2;
