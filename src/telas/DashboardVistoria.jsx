@@ -4,9 +4,9 @@ import {
   IconMapPin, IconCalendar, IconUserPlus, IconTrash,
   IconArrowRight, IconListCheck, IconFileTypePdf, IconTable,
   IconDeviceFloppy, IconCheck, IconChartBar,
-  IconClock, IconDownload, IconPhoto, IconCloudCheck, IconCloudUpload, IconAlertTriangle
+  IconClock, IconDownload, IconPhoto, IconCloudCheck, IconCloudUpload, IconAlertTriangle, IconInfoCircle
 } from '@tabler/icons-react';
-import { estadoEnvio } from '../dados/coleta.js';
+import { estadoEnvio, motivoSemEnvio } from '../dados/coleta.js';
 import { nuvemDisponivel } from '../dados/nuvem.js';
 import { useVistoria } from '../contexto/VistoriaContext';
 import { useNotificacao } from '../contexto/NotificacaoContext';
@@ -72,6 +72,7 @@ function ConteudoVistoria({ id, vistoria }) {
   const location = useLocation();
   const { atualizarVistoria, removerVistoria, exportarVistoria, responderItem, enviosPesquisa, estadoGrupos } = useVistoria();
   const envio = nuvemDisponivel() ? estadoEnvio(vistoria, enviosPesquisa) : null;
+  const semEnvio = nuvemDisponivel() && !envio ? motivoSemEnvio(vistoria) : null;
   const { mostrarToast, mostrarConfirmacao } = useNotificacao();
 
   const aba = ABAS.some(a => a.id === searchParams.get('aba')) ? searchParams.get('aba') : 'resumo';
@@ -210,11 +211,12 @@ function ConteudoVistoria({ id, vistoria }) {
 
   function handleSalvar(e) {
     e.preventDefault();
-    if (!form.nome.trim()) return;
+    if (!form.nome.trim() || !form.endereco.trim()) return;
 
     atualizarVistoria(id, {
       ...form,
       nome: form.nome.trim(),
+      endereco: form.endereco.trim(),
       cidade: form.cidade.trim(),
       avaliadores: form.avaliadores.filter(a => a.trim() !== ''),
     });
@@ -343,6 +345,18 @@ function ConteudoVistoria({ id, vistoria }) {
                       : envio.estado === 'enviada'
                       ? `Enviada para a pesquisa em ${new Date(envio.enviadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`
                       : 'Envio para a pesquisa pendente: segue sozinho quando houver internet'}
+                  </span>
+                </p>
+              )}
+              {semEnvio && (semEnvio !== 'incompleta' || ativa) && (
+                <p className={styles.metaItem}>
+                  <IconInfoCircle size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <span>
+                    {semEnvio === 'sem-termo'
+                      ? 'Criada antes do termo de pesquisa: o app não a envia à equipe. Para entregá-la, mande o backup que está em Relatórios.'
+                      : semEnvio === 'participante'
+                      ? 'Quem criou o grupo envia esta vistoria à equipe, pelo próprio aparelho.'
+                      : `${pendentes === 1 ? 'Falta 1 item' : `Faltam ${pendentes} itens`} para esta vistoria ser enviada à equipe.`}
                   </span>
                 </p>
               )}
@@ -506,13 +520,16 @@ function ConteudoVistoria({ id, vistoria }) {
 
               <div className="form-grid-2" style={{ marginBottom: 16 }}>
                 <div className="col-span-2">
-                  <label className="label-secao" htmlFor="ficha-2">Endereço completo</label>
+                  <label className="label-secao" htmlFor="ficha-2">Endereço completo *</label>
                   <input
                   id="ficha-2"
                     type="text"
                     placeholder="Ex: Av. Tenente Raimundo Rocha, 1639"
                     value={form.endereco}
                     onChange={e => setCampo('endereco', e.target.value)}
+                    required
+                    pattern=".*\S.*"
+                    title="Informe o endereço, com rua e número"
                   />
                 </div>
 

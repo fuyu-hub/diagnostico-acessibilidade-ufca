@@ -42,13 +42,20 @@ function LadrilhoAlerta() {
   );
 }
 
-function lerEstado(estado, fechado, sozinho) {
+function lerEstado(estado, fechado, sozinho, souResponsavel) {
   if (!estado) return { Icone: IconRefresh, titulo: 'Conectando ao grupo…' };
   if (estado.apagado) {
     return {
       Icone: IconLock,
       titulo: 'Grupo encerrado',
       texto: 'Ficou muito tempo parado e foi apagado do servidor. Suas respostas continuam neste aparelho.',
+    };
+  }
+  if (fechado && souResponsavel) {
+    return {
+      Icone: IconLock,
+      titulo: 'Grupo fechado',
+      texto: 'Os outros não enviam mais respostas. Você ainda pode completar a vistoria neste aparelho.',
     };
   }
   if (fechado) {
@@ -323,7 +330,7 @@ export default function AbaGrupo({ vistoria, aoTrocarAba }) {
   }
 
   const temPendencia = semResposta + divergencias.length + faltando.length + atrasados.length > 0;
-  const { Icone, titulo, texto, tom } = lerEstado(estado, concluida, sozinho);
+  const { Icone, titulo, texto, tom } = lerEstado(estado, concluida, sozinho, souResponsavel);
   const itensComDivergencia = divergencias.length === 1 ? '1 divergência' : `${divergencias.length} divergências`;
   const itensComFoto = faltando.length === 1 ? 'Falta a foto de 1 item' : `Faltam fotos de ${faltando.length} itens`;
   const ondeEstaoAsFotos = `${faltando.slice(0, 3).map(f => `${nomeItem(f.itemId)} (${f.nomes.join(', ')})`).join('; ')}${faltando.length > 3 ? ` e mais ${faltando.length - 3}` : ''}`;
@@ -425,7 +432,9 @@ export default function AbaGrupo({ vistoria, aoTrocarAba }) {
         {concluida ? (
           <>
             {souResponsavel && !estado?.apagado && <button type="button" className="btn-nav" onClick={reabrir} disabled={ocupado}>Reabrir</button>}
-            <button type="button" className="btn-nav primario" onClick={() => aoTrocarAba('relatorios')}>Gerar relatório</button>
+            {souResponsavel && proximoIndice >= 0
+              ? <button type="button" className="btn-nav primario" onClick={continuar}>Continuar vistoria</button>
+              : <button type="button" className="btn-nav primario" onClick={() => aoTrocarAba('relatorios')}>Gerar relatório</button>}
           </>
         ) : sozinho ? botoesConvite : souResponsavel ? (
           <>
@@ -456,7 +465,10 @@ export default function AbaGrupo({ vistoria, aoTrocarAba }) {
           </>
         )}
       >
-        <p className={styles.texto}>Ninguém mais envia respostas depois disso. Você pode reabrir quando quiser.</p>
+        <p className={styles.texto}>Os outros não enviam mais respostas, e ninguém novo entra. Você pode reabrir quando quiser.</p>
+        {semResposta > 0 && (
+          <p className={styles.texto}>Fechar o grupo não conclui a vistoria: ela só é enviada à equipe quando todos os itens tiverem resposta. Você pode completá-la neste aparelho.</p>
+        )}
         {temPendencia && (
           <>
             <h3 className={styles.subtitulo}>Ainda falta</h3>

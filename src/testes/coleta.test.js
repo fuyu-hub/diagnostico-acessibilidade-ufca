@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { montarCopiaPesquisa, precisaEnviar, enviarPendentes, lerEnvios } from '../dados/coleta.js';
+import { montarCopiaPesquisa, motivoSemEnvio, precisaEnviar, enviarPendentes, lerEnvios } from '../dados/coleta.js';
 import { coletaParaCsv } from '../dados/coletaCsv.js';
 import { VERSAO_TERMO } from '../dados/consentimento.js';
 
@@ -48,6 +48,15 @@ function servidor({ falha } = {}) {
 }
 
 describe('Coleta para pesquisa', () => {
+  it('diz por que uma vistoria não é enviada, e fechar o grupo não impede', () => {
+    expect(motivoSemEnvio(vistoria({ status: 'em_andamento' }))).toBe('incompleta');
+    expect(motivoSemEnvio(vistoria({ consentimento: { aceito: false, versaoTermo: '1.0', dataAceite: null } }))).toBe('sem-termo');
+    expect(motivoSemEnvio(vistoria({ grupo: { papel: 'participante' } }))).toBe('participante');
+    const fechada = vistoria({ grupo: { papel: 'responsavel', fechado: true } });
+    expect(motivoSemEnvio(fechada)).toBe(null);
+    expect(precisaEnviar(fechada, {})).toBe(true);
+  });
+
   it('o bloco ou prédio só vai com o termo 3.1', () => {
     const com = versaoTermo => {
       const v = vistoria({ consentimento: { aceito: true, versaoTermo, dataAceite: '2026-12-24T10:00:00.000Z' } });

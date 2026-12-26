@@ -89,7 +89,7 @@ export function criarChecklist(conteudo, versao) {
 
     for (const depId of [...diretos, ...conjuntos]) {
       const resp = respostas[depId];
-      const automatica = resp?.automatico ||
+      const automatica = resp?.automatico || resp?.alternativas?.some(a => a.automatico) ||
         (triagemNegativa && diretos.includes(depId) && resp?.valor === 'nao-aplica' && !resp.obs && listarFotos(resp).length === 0);
       if (automatica) {
         limpar.push(depId, ...dependentesParaLimpar(ITENS_POR_ID[depId], respostas));

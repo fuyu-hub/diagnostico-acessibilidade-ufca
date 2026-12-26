@@ -12,7 +12,7 @@ Para quem faz a vistoria na escola.
 ## Criar a vistoria
 
 1. Toque em **Nova vistoria** e preencha a ficha.
-2. Escreva o endereço com rua e número. É por ele que a equipe reconhece o local.
+2. Escreva o endereço com rua e número. Ele é obrigatório: é por ele que a equipe reconhece o local.
 3. Se houver mais de um prédio no mesmo endereço, preencha **Bloco ou prédio** e faça uma vistoria para cada um.
 4. Não escreva nomes de pessoas nem o da escola nos campos de endereço e de bloco.
 
@@ -30,9 +30,10 @@ Em dúvida, abra **Como verificar**, **Dica** e **Norma**. Tudo é salvo no apar
 1. Quem cria a vistoria abre a aba **Grupo** e toca em **Convidar**. Os outros entram pelo link ou por **Ler QR**, na tela inicial.
 2. Dividam as seções antes de começar.
 3. Sem internet, cada um continua respondendo. As respostas se juntam quando a conexão volta.
-4. Se duas pessoas responderem diferente, aparece uma divergência. Quem criou a vistoria decide.
+4. Se você marcar diferente do que outra pessoa já respondeu, as duas respostas ficam guardadas e aparece uma divergência. Quem criou a vistoria decide. Quem criou também pode trocar uma resposta direto, sem abrir divergência.
 5. As fotos não vão pela internet: na aba Grupo, use **Enviar** e **Receber**.
-6. No fim, quem criou toca em **Fechar grupo**.
+6. No fim, quem criou toca em **Fechar grupo**: ninguém novo entra e os outros não enviam mais respostas. Quem criou ainda pode completar a vistoria.
+7. Fechar o grupo não conclui a vistoria. Ela é enviada à equipe pelo aparelho de quem a criou, quando todos os itens tiverem resposta.
 
 Grupos parados há mais de 6 meses são apagados do servidor. As vistorias continuam nos aparelhos.
 

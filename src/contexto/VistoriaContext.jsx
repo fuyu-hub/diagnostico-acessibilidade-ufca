@@ -29,7 +29,9 @@ import { resolverConflito } from '../dados/conflito.js';
 import { checklistAtual, checklistDaVistoria, temChecklist } from '../dados/checklist.js';
 import { buscarVersaoPublicada, carregarVersoesGuardadas, garantirVersao } from '../dados/versoesChecklist.js';
 import { listarFotos, camposFotos } from '../dados/fotos.js';
-import { anotarNaDivergencia, carimbarResposta, extrairCarimbos, temDivergencia } from '../dados/mescla.js';
+import {
+  anotarNaDivergencia, carimbarResposta, discordaDeOutro, extrairCarimbos, responderSemSubstituir, temDivergencia,
+} from '../dados/mescla.js';
 import { obterAutorLocal } from '../dados/identidade.js';
 import { dataLocal, horaLocal } from '../utilitarios/data.js';
 import { consentimentoParaNovaVistoria } from '../dados/consentimento.js';
@@ -723,14 +725,20 @@ export function VistoriaProvider({ children }) {
         const soMudouFoto = !decidir && resposta && anterior?.atualizadaEm &&
           anterior.resposta === nova.resposta && (anterior.observacao || '') === (nova.observacao || '');
 
-        // Responder de novo um item com divergência também a encerra
+        const autor = obterAutorLocal();
+        const participante = v.grupo?.papel === 'participante';
+
         if (soMudouFoto) {
           dadosAtuais[idStr] = { ...anterior, ...camposFotos(listarFotos(nova)) };
         } else if (!decidir && temDivergencia(anterior)) {
           // Mudar a observação não escolhe entre as respostas: a divergência continua aberta
-          dadosAtuais[idStr] = anotarNaDivergencia(anterior, nova, obterAutorLocal());
+          dadosAtuais[idStr] = anotarNaDivergencia(anterior, nova, autor);
+        } else if (participante && (temDivergencia(anterior) || discordaDeOutro(anterior, nova.resposta, autor))) {
+          // Só quem criou o grupo troca a resposta de outra pessoa: a de um participante fica ao lado
+          dadosAtuais[idStr] = responderSemSubstituir(anterior, nova, autor);
         } else {
-          dadosAtuais[idStr] = carimbarResposta(nova, anterior, obterAutorLocal());
+          // De quem criou o grupo, a resposta vale direto e encerra uma divergência
+          dadosAtuais[idStr] = carimbarResposta(nova, anterior, autor);
         }
 
         // O horário de início é o da primeira resposta, e não o da primeira visita ao painel

@@ -439,6 +439,7 @@ test('ficha pela metade é recuperada e, depois de criar, voltar não reabre o f
 
   await page.getByRole('button', { name: /Salvar Ficha/ }).click();
   await expect(page.getByText('Escolha a rede de ensino.')).toBeVisible();
+  await expect(page.getByText('Informe o endereço, com rua e número.')).toBeVisible();
 });
 
 test('item definido pela triagem não aceita resposta até alterar a triagem', async ({ page }) => {

@@ -116,6 +116,13 @@ export function estadoEnvio(vistoria, envios = lerEnvios()) {
     : { estado: 'pendente' };
 }
 
+/** Por que a vistoria ainda não vai para a pesquisa: 'sem-termo', 'participante', 'incompleta' ou `null`. */
+export function motivoSemEnvio(vistoria) {
+  if (!podeEnviarParaPesquisa(vistoria)) return 'sem-termo';
+  if (!enviaPorEsteAparelho(vistoria)) return 'participante';
+  return vistoria.status === 'concluida' ? null : 'incompleta';
+}
+
 const emAndamento = new Set();
 
 /**

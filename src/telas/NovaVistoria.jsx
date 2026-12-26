@@ -102,6 +102,7 @@ export default function NovaVistoria() {
 
     const novosErros = {
       nome: form.nome.trim() ? undefined : 'Informe o nome da escola ou instituição.',
+      endereco: form.endereco.trim() ? undefined : 'Informe o endereço, com rua e número.',
       rede: form.rede ? undefined : 'Escolha a rede de ensino.',
       nivelEnsino: form.nivelEnsino.length ? undefined : 'Escolha ao menos um nível de ensino.',
       avaliadores: avaliadoresValidos.length ? undefined : 'Informe ao menos um avaliador.',
@@ -171,14 +172,18 @@ export default function NovaVistoria() {
 
               <div className="form-grid-2" style={{ marginBottom: 16 }}>
                 <div className="col-span-2">
-                  <label className="label-secao" htmlFor="ficha-nova-2">Endereço completo</label>
+                  <label className="label-secao" htmlFor="ficha-nova-2">Endereço completo *</label>
                   <input
                   id="ficha-nova-2"
                     type="text"
                     placeholder="Ex: Av. Tenente Raimundo Rocha, 1639"
                     value={form.endereco}
                     onChange={e => set('endereco', e.target.value)}
+                    aria-required="true"
+                    aria-invalid={erros.endereco ? true : undefined}
+                    aria-describedby={erros.endereco ? 'erro-endereco' : undefined}
                   />
+                  {erros.endereco && <span id="erro-endereco" style={estiloErro}>{erros.endereco}</span>}
                 </div>
 
                 <div className="col-span-2">

@@ -7,7 +7,9 @@ import {
   IconPlayerPauseFilled, IconPlayerPlayFilled, IconPlayerSkipBackFilled, IconPlayerSkipForwardFilled, IconHelpCircle, IconLock } from '@tabler/icons-react';
 import { useVistoria } from '../contexto/VistoriaContext';
 import DivergenciaItem from '../componentes/DivergenciaItem';
-import { temDivergencia } from '../dados/mescla';
+import { discordaDeOutro, opcoesDoItem, respostaSemTriagem, temDivergencia } from '../dados/mescla';
+import { obterAutorLocal } from '../dados/identidade';
+import { normalizarValorResposta } from '../dados/migracoes';
 import { useNotificacao } from '../contexto/NotificacaoContext';
 import DESCRICOES_IMAGENS from '../dados/imagens.json';
 import { checklistDaVistoria } from '../dados/checklist';
@@ -189,13 +191,16 @@ export default function ItemChecklist() {
     if (!item?.dependentes?.length) return null;
     if (valor === 'nao' || valor === 'nao-aplica') {
       dependentesEmCascata(item, vistoria?.respostas).forEach(({ id: depId, origemTriagem }) => {
-        responderItem(id, depId, { valor: 'nao-aplica', obs: '', fotos: [], automatico: true, origemTriagem });
+        responderItem(id, depId, { valor: 'nao-aplica', obs: '', fotos: [], automatico: true, origemTriagem }, { decidir: true });
       });
       if (valor === 'nao' && item.acaoSeNao === 'gatilho_nc_dependentes_na') {
         return 'nao-conforme';
       }
     } else {
-      dependentesParaLimpar(item, vistoria?.respostas).forEach(depId => responderItem(id, depId, null));
+      dependentesParaLimpar(item, vistoria?.respostas).forEach(depId => {
+        const fica = respostaSemTriagem(vistoria?.dadosVistoria?.[depId]);
+        if (fica !== undefined) responderItem(id, depId, fica, { decidir: true });
+      });
     }
     return null;
   }
@@ -238,8 +243,15 @@ export default function ItemChecklist() {
     vibrarResposta(valor);
     const forcado = aplicarDependencias(valor);
     const final = forcado || valor;
-    responderItem(id, item.id, { valor: final, obs, fotos }, { decidir: true });
+    // Discordar de outra pessoa não leva junto a observação que ela escreveu
+    const discorda = vistoria.grupo?.papel === 'participante'
+      && discordaDeOutro(vistoria.dadosVistoria?.[item.id], normalizarValorResposta(final), obterAutorLocal());
+    if (discorda) setObs('');
+    responderItem(id, item.id, { valor: final, obs: discorda ? '' : obs, fotos }, { decidir: true });
     marcarSalvo();
+    if (discorda && !temDivergencia(vistoria.dadosVistoria?.[item.id])) {
+      mostrarToast('Outra pessoa respondeu diferente. As duas respostas ficam guardadas, e quem criou o grupo decide.', 'info', 6000);
+    }
 
     const rotulo = ROTULO_VALOR[final] || final;
 
@@ -411,8 +423,10 @@ export default function ItemChecklist() {
   const triagemOrigem = TODOS_ITENS[posicaoTriagem - 1];
   // Só bloqueia se der para alterar a triagem (vistorias antigas podem citar uma triagem removida)
   const bloqueadoPorTriagem = Boolean(foiMarcadoPorTriagem && posicaoTriagem > 0);
-  // Divergência em grupo: quem compartilhou escolhe. Responder de novo aqui a decidiria sem querer
-  const aguardaDecisao = vistoria.grupo?.papel === 'participante' && temDivergencia(vistoria.dadosVistoria?.[item.id]);
+  // Divergência em grupo: quem compartilhou escolhe. Cada participante só pode corrigir a própria resposta
+  const dadoDoItem = vistoria.dadosVistoria?.[item.id];
+  const aguardaDecisao = vistoria.grupo?.papel === 'participante' && temDivergencia(dadoDoItem)
+    && !opcoesDoItem(dadoDoItem).some(o => o.autor === obterAutorLocal());
   const bloqueado = bloqueadoPorTriagem || aguardaDecisao;
 
   const descricaoImagem = item.imagem ? (item.descricaoImagem || DESCRICOES_IMAGENS[item.imagem] || item.subgrupo || 'Referência NBR 9050') : '';
@@ -528,7 +542,7 @@ export default function ItemChecklist() {
             {!ehTriagem && <span className="sr-only">{nomeItem}. </span>}
             {item.pergunta}
           </p>
-          {vistoria.grupo?.fechado && (
+          {vistoria.grupo?.fechado && vistoria.grupo.papel === 'participante' && (
             <div className={styles.faixaAuto} role="note">
               <span><IconLock size={16} aria-hidden="true" /> Grupo fechado: o que mudar fica só neste aparelho.</span>
             </div>

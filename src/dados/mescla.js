@@ -166,6 +166,33 @@ export function temDivergencia(valor) {
   return (valor?.alternativas || []).some(a => a.resposta !== valor.resposta);
 }
 
+/** Um participante marcou diferente do que outra pessoa já tinha respondido à mão. */
+export function discordaDeOutro(anterior, resposta, autor) {
+  return Boolean(anterior?.resposta && !anterior.automatico && anterior.autor !== autor && anterior.resposta !== resposta);
+}
+
+/**
+ * Resposta de um participante que já viu a de outra pessoa: as duas ficam guardadas até quem criou o
+ * grupo decidir. Sem `base`, o registro só substitui os anteriores de quem respondeu, então a pessoa
+ * pode corrigir a própria resposta, e concordar com a outra encerra a divergência.
+ */
+export function responderSemSubstituir(anterior, nova, autor, agora) {
+  const { base: _base, ...registro } = carimbarResposta(nova, anterior, autor, agora);
+  return { ...mesclarItem([anterior, registro]), ...camposFotos(listarFotos(nova)) };
+}
+
+/**
+ * O que fica num item quando a triagem deixa de o tirar da vistoria: a resposta dada à mão, se alguém
+ * deu; `null` para limpar; `undefined` se há várias diferentes, que alguém precisa decidir.
+ */
+export function respostaSemTriagem(valor) {
+  const registros = registrosDoItem(valor);
+  if (!registros.some(r => r.automatico)) return null;
+  const manuais = registros.filter(r => !r.automatico && r.resposta);
+  if (new Set(manuais.map(r => r.resposta)).size > 1) return undefined;
+  return manuais[0] ? { resposta: manuais[0].resposta, observacao: manuais[0].observacao || '', fotos: listarFotos(valor) } : null;
+}
+
 /**
  * Muda a observação de um item com divergência sem decidi-la: o texto vale para a resposta que
  * esta pessoa já tinha dado, e não para a que está aparecendo, que pode ser de outra.
