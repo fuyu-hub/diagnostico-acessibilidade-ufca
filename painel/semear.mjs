@@ -44,4 +44,12 @@ for (const [n, [endereco, bairro, cidade, rede, ritmo, predio = '']] of exemplos
     respostas: Object.fromEntries(tecnicos.map((i, k) => [i.id, k % 7 === 0 ? 'nao_aplica' : k % ritmo === 0 ? 'nao_conforme' : 'conforme'])),
   });
 }
-console.log('Pronto: 8 vistorias fictícias; contas em painel/semear.mjs.');
+const DIA = 86400000;
+for (const [n, [endereco, respondidos, dias]] of [['Rua do Teste, 1', 87, 0], ['Rua do Teste, 2', 12, 20], ['Rua do Teste, 3', 0, 2]].entries()) {
+  await db.doc(`progresso/aberta-${n + 1}`).set({
+    uidAutor: 'aparelho-exemplo', atualizadaEm: new Date(), versaoTermo: '3.2', respondidos, total: tecnicos.length,
+    ficha: { endereco, bairro: 'Centro', cidade: 'Crato, CE' },
+    iniciadaEm: new Date(Date.now() - (dias + 1) * DIA).toISOString(), editadaEm: new Date(Date.now() - dias * DIA).toISOString(),
+  });
+}
+console.log('Pronto: 8 vistorias fictícias e 3 em andamento; contas em painel/semear.mjs.');

@@ -36,6 +36,7 @@ import { obterAutorLocal } from '../dados/identidade.js';
 import { dataLocal, horaLocal } from '../utilitarios/data.js';
 import { consentimentoParaNovaVistoria } from '../dados/consentimento.js';
 import { enviarPendentes, lerEnvios } from '../dados/coleta.js';
+import { sincronizarProgresso } from '../dados/progresso.js';
 import { nuvemDisponivel, conectarNuvem } from '../dados/nuvem.js';
 import {
   criarGrupo, entrarNoGrupo, iniciarSincronizacao, aplicarCopiasRemotas,
@@ -205,6 +206,32 @@ export function VistoriaProvider({ children }) {
     window.addEventListener('online', enviarParaPesquisa);
     return () => window.removeEventListener('online', enviarParaPesquisa);
   }, [enviarParaPesquisa]);
+
+  /**
+   * Andamento das vistorias abertas: segundos depois de uma mudança, a cada minuto (o módulo
+   * limita a frequência) e quando a internet volta.
+   */
+  const enviarAndamento = useCallback(() => {
+    if (!nuvemDisponivel()) return;
+    sincronizarProgresso(vistoriasRef.current, conectarNuvem)
+      .catch(err => console.warn('Envio do andamento adiado:', err));
+  }, []);
+
+  useEffect(() => {
+    if (carregando) return undefined;
+    const timer = setTimeout(enviarAndamento, 5000);
+    return () => clearTimeout(timer);
+  }, [vistorias, enviosPesquisa, carregando, enviarAndamento]);
+
+  useEffect(() => {
+    if (carregando) return undefined;
+    const relogio = setInterval(enviarAndamento, 60 * 1000);
+    window.addEventListener('online', enviarAndamento);
+    return () => {
+      clearInterval(relogio);
+      window.removeEventListener('online', enviarAndamento);
+    };
+  }, [carregando, enviarAndamento]);
 
   // Muda quando chega uma versão do checklist: as telas passam a tê-la
   const [, setVersoesRecebidas] = useState(0);

@@ -356,7 +356,7 @@ function ConteudoVistoria({ id, vistoria }) {
                       ? 'Criada antes do termo de pesquisa: o app não a envia à equipe. Para entregá-la, mande o backup que está em Relatórios.'
                       : semEnvio === 'participante'
                       ? 'Quem criou o grupo envia esta vistoria à equipe, pelo próprio aparelho.'
-                      : `${pendentes === 1 ? 'Falta 1 item' : `Faltam ${pendentes} itens`} para esta vistoria ser enviada à equipe.`}
+                      : `${pendentes === 1 ? 'Falta 1 item' : `Faltam ${pendentes} itens`} para as respostas serem enviadas à equipe.`}
                   </span>
                 </p>
               )}

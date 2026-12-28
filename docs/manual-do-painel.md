@@ -19,6 +19,8 @@ Use o e-mail e a senha do projeto. A sessão acaba ao fechar a aba. Se esquecer 
 
 Busque, filtre, abra e baixe cada uma, ou todas em **Baixar** (planilha ou JSON). A vistoria abre nos itens **não conformes**; as outras abas mostram todas as respostas e os dados do local.
 
+**Em andamento:** mostra as vistorias começadas e não concluídas, com o local, as datas e quantos itens já foram respondidos. As respostas e a nota só chegam na conclusão, quando a vistoria passa para **Concluídas**. O selo **Parada há X dias** aparece depois de 7 dias sem alteração. Quem preenche sem internet aparece desatualizado. Só entram vistorias criadas com o termo 3.2. Elas não vão para o Google Drive nem para o backup.
+
 **Importar antigas:** traz vistorias feitas antes do envio automático.
 1. No app, exporte as vistorias em JSON ou faça um backup em **Ajustes**.
 2. No painel, em **Vistorias → Importar antigas**, escolha os arquivos.
@@ -30,7 +32,7 @@ Busque, filtre, abra e baixe cada uma, ou todas em **Baixar** (planilha ou JSON)
 As importadas ficam marcadas, e **Mais filtros**, na Análise, passa a ter a opção **Origem**. Elas também vão para o Google Drive. As de antes de 19/09/2026 usavam outra numeração das perguntas: o painel converte as respostas e recusa os casos em que não há certeza.
 
 **Pedido de exclusão (LGPD):**
-1. Encontre a vistoria pelo endereço e pela data, e toque em **Excluir**.
+1. Encontre a vistoria pelo endereço e pela data, em **Concluídas** ou **Em andamento**, e toque em **Excluir**.
 2. Apague o JSON e o PDF dela na pasta do Google Drive, inclusive da lixeira.
 3. Avise que as cópias de segurança automáticas levam até 8 semanas para deixar de tê-la. Apague também as cópias baixadas à mão, se houver.
 

@@ -189,6 +189,11 @@ dialog::backdrop { background: var(--veu); }
 .local strong { font-weight: 600; color: inherit; }
 .t .t-acao { width: 60px; padding: 0 8px; }
 .linha-cartao { display: flex; align-items: center; }
+.andamento { gap: 12px; padding: 16px 0; }
+.andamento > div { flex: 1; min-width: 0; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.andamento strong { font-weight: 600; }
+.andamento small { color: var(--sec); }
+.andamento-barra { display: grid; grid-template-columns: minmax(0, 360px) auto; justify-content: start; align-items: center; gap: 14px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .cartao { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0; background: none; border: 0; border-radius: 0; text-align: left; font-weight: 400; }
 .cartao:hover:not(:disabled) { background: none; }
 .cartao:hover strong { text-decoration: underline; }

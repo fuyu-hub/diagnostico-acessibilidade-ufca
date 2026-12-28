@@ -8,6 +8,7 @@ import { baixar, dataBr, filtrar, hoje, indiceDe, localDe, texto } from './forma
 import { Aviso, Botao, BotaoIcone, Janela, Menu, Nota, Pagina, Selo } from './pecas';
 import { ir } from './rota';
 import { useCelular } from './uso';
+import { AbasVistorias } from './Andamento';
 import ExcluirVistoria from './ExcluirVistoria';
 
 const VAZIO = { busca: '', rede: null, faixa: '', origem: null };
@@ -16,7 +17,7 @@ const Marcas = ({ r }) => (importada(r) || !temChecklist(r)) && (
   <span className="selos">{importada(r) && <Selo>Importada</Selo>}{!temChecklist(r) && <Selo tom="am">Versão desconhecida</Selo>}</span>
 );
 
-export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onAtualizar, onExcluida }) {
+export default function Coleta({ registros, andamento, aviso, erro, filtros, onFiltros, onAtualizar, onExcluida }) {
   const f = filtros ?? VAZIO;
   const [abertos, setAbertos] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
@@ -72,6 +73,7 @@ export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onA
         </>
       )}
     >
+      <AbasVistorias valor="concluidas" concluidas={registros.length} andamento={andamento} />
       {aviso && <Aviso tom="verde" icone={IconCheck} role="status">{aviso}</Aviso>}
       {erro && <Aviso tom="verm" icone={IconAlertTriangle} role="alert">{erro}</Aviso>}
 

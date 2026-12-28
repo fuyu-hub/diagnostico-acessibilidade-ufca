@@ -3,12 +3,13 @@ import {
   IconAlertTriangle, IconChartBar, IconClipboardList, IconCloudDownload, IconDeviceDesktop, IconLetterCase, IconListCheck, IconLogout, IconMoon, IconSun,
 } from '@tabler/icons-react';
 import { registrarChecklist, temChecklist } from '../src/dados/checklist';
-import { lerVersoes, listarColeta, sair } from './nuvem';
+import { lerVersoes, listarColeta, listarProgresso, sair } from './nuvem';
 import { TEXTOS, mudarAparencia, useAparencia } from './aparencia';
 import { Alterna, Aviso, Botao, Carregando, Janela, Pagina } from './pecas';
 import { ir, partesDe, useEndereco } from './rota';
 import { ContextoAparencia, usePerguntar } from './uso';
 import Analise from './Analise';
+import Andamento from './Andamento';
 import Coleta from './Coleta';
 import Dados from './Dados';
 import Importar from './Importar';
@@ -42,6 +43,7 @@ function Aparencia({ onFechar, onSair }) {
 export default function Equipe() {
   const [area, ...resto] = partesDe(useEndereco());
   const [registros, setRegistros] = useState(null);
+  const [progresso, setProgresso] = useState(null); // null: não foi possível ler
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [aparencia, setAparencia] = useState(false);
@@ -53,10 +55,11 @@ export default function Equipe() {
   const { emUso } = useAparencia();
 
   // As versões vêm antes: a nota de cada vistoria depende das perguntas da versão dela
-  const carregar = useCallback(() => Promise.all([listarColeta(), lerVersoes()]).then(
-    ([lista, { versoes }]) => {
+  const carregar = useCallback(() => Promise.all([listarColeta(), lerVersoes(), listarProgresso().catch(() => null)]).then(
+    ([lista, { versoes }, abertas]) => {
       versoes.forEach(v => registrarChecklist(v.conteudo, v.versao));
       setRegistros(lista);
+      setProgresso(abertas);
       setErro('');
     },
     () => setErro('Não foi possível carregar as vistorias. Verifique a internet e tente de novo.'),
@@ -82,6 +85,15 @@ export default function Equipe() {
     ir('vistorias');
   }
 
+  // A que acabou de ser concluída pode estar nas duas listas até o aparelho apagar o andamento
+  const recebidas = new Set(registros?.map(r => r.id));
+  const andamento = progresso?.filter(r => !recebidas.has(r.id)) ?? null;
+
+  function aoExcluirAndamento(id) {
+    setProgresso(lista => lista.filter(r => r.id !== id));
+    setAviso('Vistoria excluída da lista.');
+  }
+
   let tela;
   if (area === 'checklist') {
     tela = <Checklist rascunho={rascunho} partes={resto} />;
@@ -94,13 +106,15 @@ export default function Equipe() {
       : <Carregando titulo={titulo} />;
   } else if (area === 'vistorias' && resto[0] === 'importar') {
     tela = <Importar registros={registros} onGravadas={carregar} />;
+  } else if (area === 'vistorias' && resto[0] === 'andamento') {
+    tela = <Andamento registros={andamento} concluidas={registros.length} aviso={aviso} onAtualizar={carregar} onExcluida={aoExcluirAndamento} />;
   } else if (area === 'vistorias' && resto[0]) {
     const registro = registros.find(r => r.id === resto[0]);
     tela = registro
       ? <Vistoria key={registro.id} registro={registro} aba={resto[1]} onExcluida={aoExcluir} />
       : <Pagina titulo="Vistoria não encontrada" volta={{ para: ['vistorias'], nome: 'Vistorias' }}><p>Ela pode ter sido excluída da coleta.</p></Pagina>;
   } else if (area === 'vistorias') {
-    tela = <Coleta registros={registros} aviso={aviso} filtros={filtrosLista} onFiltros={setFiltrosLista} onAtualizar={carregar} onExcluida={aoExcluir} erro={erro} />;
+    tela = <Coleta registros={registros} andamento={andamento} aviso={aviso} filtros={filtrosLista} onFiltros={setFiltrosLista} onAtualizar={carregar} onExcluida={aoExcluir} erro={erro} />;
   } else {
     tela = <Analise registros={registros.filter(temChecklist)} filtros={filtrosAnalise} onFiltros={setFiltrosAnalise} />;
   }

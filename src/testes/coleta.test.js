@@ -63,6 +63,7 @@ describe('Coleta para pesquisa', () => {
       return montarCopiaPesquisa({ ...v, instituicao: { ...v.instituicao, predio: ' Bloco A ' } }).ficha;
     };
     expect(com('3.1').predio).toBe('Bloco A');
+    expect(com('3.2').predio).toBe('Bloco A');
     expect(com('3.0')).toMatchObject({ endereco: 'Rua A, 10' });
     expect(com('3.0')).not.toHaveProperty('predio');
     expect(com('2.0')).not.toHaveProperty('predio');

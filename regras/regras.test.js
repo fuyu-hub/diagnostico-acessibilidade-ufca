@@ -5,6 +5,7 @@ import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { deleteDoc, writeBatch, doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { montarCopiaPesquisa } from '../src/dados/coleta.js';
+import { montarProgresso } from '../src/dados/progresso.js';
 
 let ambiente;
 const CODIGO = 'codigo-secreto-do-grupo-123';
@@ -79,13 +80,14 @@ describe('coleta para pesquisa', () => {
       uidAutor: 'ana', enviadaEm: serverTimestamp(),
     });
     await assertSucceeds(setDoc(doc(banco('ana'), 'coleta/v4'), copia('3.1')));
+    await assertSucceeds(setDoc(doc(banco('ana'), 'coleta/v8'), copia('3.2')));
     await assertSucceeds(setDoc(doc(banco('ana'), 'coleta/v5'), copia('3.0')));
     await assertFails(setDoc(doc(banco('ana'), 'coleta/v6'), copiaPesquisa('ana', { versaoTermo: '3.0', ficha: { predio: 'Bloco A' } })));
     await assertFails(setDoc(doc(banco('ana'), 'coleta/v7'), copiaPesquisa('ana', { versaoTermo: '3.1', ficha: { predio: 'x'.repeat(61) } })));
   });
 
   it('nome da escola e de pessoas são recusados em qualquer termo', async () => {
-    for (const versaoTermo of ['2.0', '3.0', '3.1']) {
+    for (const versaoTermo of ['2.0', '3.0', '3.1', '3.2']) {
       for (const ficha of [{ nome: 'Escola A' }, { avaliadores: ['Ana'] }]) {
         await assertFails(setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana', { versaoTermo, ficha })));
       }
@@ -107,6 +109,42 @@ describe('coleta para pesquisa', () => {
     await setDoc(doc(banco('ana'), 'coleta/v1'), copiaPesquisa('ana'));
     await assertFails(getDoc(doc(banco('ana'), 'coleta/v1')));
     await assertSucceeds(getDoc(doc(banco('coordenacao'), 'coleta/v1')));
+  });
+});
+
+describe('andamento', () => {
+  const andamento = (uid, extra = {}) => ({
+    ...montarProgresso({
+      versaoChecklist: '1.0', consentimento: { aceito: true, versaoTermo: '3.2', dataAceite: '2026-12-28' },
+      instituicao: { nome: 'Escola A', endereco: 'Rua A, 1', predio: 'Bloco A', cidade: 'Crato', avaliadores: ['Ana'] },
+      dataCriacao: '2026-12-28T10:00:00.000Z', dataUltimaEdicao: '2026-12-28T11:00:00.000Z', dadosVistoria: {},
+    }),
+    uidAutor: uid, atualizadaEm: serverTimestamp(), ...extra,
+  });
+  const ref = uid => doc(banco(uid), 'progresso/p1');
+
+  it('o aparelho envia, atualiza e apaga só o próprio', async () => {
+    await assertFails(setDoc(ref(null), andamento('ana')));
+    await assertFails(setDoc(ref('ana'), andamento('joao')));
+    await assertSucceeds(setDoc(ref('ana'), andamento('ana')));
+    await assertSucceeds(setDoc(ref('ana'), andamento('ana', { respondidos: 5 })));
+    await assertFails(setDoc(ref('joao'), andamento('joao')));
+    await assertFails(deleteDoc(ref('joao')));
+    await assertSucceeds(deleteDoc(ref('ana')));
+    await assertSucceeds(deleteDoc(ref('ana')));
+  });
+
+  it('recusa respostas, nomes, termo anterior e contagem impossível', async () => {
+    for (const extra of [{ respostas: { 1: 'conforme' } }, { ficha: { nome: 'Escola A' } }, { versaoTermo: '3.1' }, { respondidos: 500 }]) {
+      await assertFails(setDoc(ref('ana'), andamento('ana', extra)));
+    }
+  });
+
+  it('só a equipe lê, e também exclui', async () => {
+    await setDoc(ref('ana'), andamento('ana'));
+    await assertFails(getDoc(ref('ana')));
+    await assertSucceeds(getDocs(collection(banco('coordenacao'), 'progresso')));
+    await assertSucceeds(deleteDoc(ref('coordenacao')));
   });
 });
 

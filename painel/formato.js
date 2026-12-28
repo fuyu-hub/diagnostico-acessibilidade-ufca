@@ -13,6 +13,13 @@ export function dataBr(valor) {
 
 export const localDe = r => [texto(r.ficha?.endereco) || 'Endereço não informado', texto(r.ficha?.predio)].filter(Boolean).join(' · ');
 
+/** Quanto de uma vistoria em andamento já foi respondido. */
+export function parteDe(r) {
+  const total = Number(r.total) || 0;
+  const feitos = Math.min(Number(r.respondidos) || 0, total);
+  return { feitos, total, pct: total ? Math.round((feitos / total) * 100) : 0 };
+}
+
 export const normalizar = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export const hoje = () => new Date().toLocaleDateString('sv-SE');

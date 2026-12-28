@@ -94,7 +94,7 @@ function registrarRecusa(vistoriaId, edicao) {
 }
 
 // Em grupo, só quem compartilhou envia: a mesma vistoria não chega várias vezes
-const enviaPorEsteAparelho = v => !v?.grupo || v.grupo.papel === 'responsavel';
+export const enviaPorEsteAparelho = v => !v?.grupo || v.grupo.papel === 'responsavel';
 
 /** A versão atual da vistoria deve ir para a pesquisa e ainda não foi confirmada. */
 export function precisaEnviar(vistoria, envios = lerEnvios()) {

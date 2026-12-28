@@ -5,9 +5,9 @@
 // quando o app dizia que os dados ficavam só no aparelho, nunca são enviadas.
 
 // 2.0: cópia sem endereço. 3.0: inclui endereço, bairro, datas e horários. 3.1: inclui o bloco ou
-// prédio. O nome da escola e os de pessoas nunca vão.
-export const VERSAO_TERMO = '3.1';
-const TERMOS_COM_ENVIO = ['2.0', '3.0', '3.1'];
+// prédio. 3.2: inclui o andamento da vistoria ainda não concluída. O nome da escola e os de pessoas nunca vão.
+export const VERSAO_TERMO = '3.2';
+const TERMOS_COM_ENVIO = ['2.0', '3.0', '3.1', '3.2'];
 const CHAVE = 'ufca:consentimento:v2';
 
 /** Ciência registrada neste aparelho para o termo atual, ou `null`. */
@@ -47,10 +47,15 @@ export function podeEnviarParaPesquisa(vistoria) {
 
 /** O endereço só vai a partir do termo 3.0; o 2.0 prometia não enviá-lo. */
 export function podeEnviarLocal(vistoria) {
-  return podeEnviarParaPesquisa(vistoria) && ['3.0', '3.1'].includes(vistoria.consentimento.versaoTermo);
+  return podeEnviarParaPesquisa(vistoria) && ['3.0', '3.1', '3.2'].includes(vistoria.consentimento.versaoTermo);
 }
 
 /** O bloco ou prédio só vai a partir do termo 3.1, o primeiro que o menciona. */
 export function podeEnviarPredio(vistoria) {
-  return podeEnviarParaPesquisa(vistoria) && vistoria.consentimento.versaoTermo === '3.1';
+  return podeEnviarParaPesquisa(vistoria) && ['3.1', '3.2'].includes(vistoria.consentimento.versaoTermo);
+}
+
+/** O andamento só vai a partir do termo 3.2; os anteriores previam envio apenas na conclusão. */
+export function podeEnviarProgresso(vistoria) {
+  return podeEnviarParaPesquisa(vistoria) && vistoria.consentimento.versaoTermo === '3.2';
 }

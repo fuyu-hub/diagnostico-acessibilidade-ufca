@@ -41,5 +41,5 @@ Grupos parados há mais de 6 meses são apagados do servidor. As vistorias conti
 
 1. Responda tudo. A vistoria fica concluída sozinha.
 2. Na aba **Relatórios**, gere o PDF ou a planilha.
-3. Com internet, uma cópia sem fotos, sem observações, sem o nome da escola e sem nomes de pessoas segue para a equipe. O painel da vistoria mostra quando ela foi enviada.
+3. Durante o preenchimento, com internet, a equipe vê o endereço e quantos itens já foram respondidos. Na conclusão, uma cópia sem fotos, sem observações, sem o nome da escola e sem nomes de pessoas segue para a equipe. O painel da vistoria mostra quando ela foi enviada.
 4. Em **Ajustes → Fazer Backup**, guarde uma cópia. Limpar os dados do navegador apaga as vistorias.

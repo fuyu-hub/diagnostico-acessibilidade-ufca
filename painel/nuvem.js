@@ -48,6 +48,15 @@ export const importarParaColeta = (id, copia) => setDoc(doc(db, 'coleta', id), {
   ...copia, origem: 'importada', uidAutor: auth.currentUser.uid, enviadaEm: serverTimestamp(),
 });
 
+/** Vistorias começadas e não concluídas, da alteração mais recente para a mais antiga. */
+export async function listarProgresso() {
+  const { docs } = await getDocsFromServer(collection(db, 'progresso'));
+  return docs.map(d => ({ ...d.data(), id: d.id }))
+    .sort((a, b) => String(b.editadaEm).localeCompare(String(a.editadaEm)));
+}
+
+export const excluirProgresso = id => deleteDoc(doc(db, 'progresso', id));
+
 export const excluirDaColeta = id => deleteDoc(doc(db, 'coleta', id));
 
 // ---------- Checklist: versões, rascunho e imagens ----------

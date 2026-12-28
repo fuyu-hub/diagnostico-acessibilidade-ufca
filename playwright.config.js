@@ -15,6 +15,8 @@ export default defineConfig({
   webServer: {
     command: 'npx vite --port 5199 --strictPort',
     url: 'http://localhost:5199',
+    // Sem servidor: o .env.local aponta para o projeto real, e as vistorias de teste iriam para o painel
+    env: { VITE_FIREBASE_API_KEY: '' },
     reuseExistingServer: !process.env.CI,
   },
 });
