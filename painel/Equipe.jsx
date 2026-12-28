@@ -100,7 +100,7 @@ export default function Equipe() {
       ? <Vistoria key={registro.id} registro={registro} aba={resto[1]} onExcluida={aoExcluir} />
       : <Pagina titulo="Vistoria não encontrada" volta={{ para: ['vistorias'], nome: 'Vistorias' }}><p>Ela pode ter sido excluída da coleta.</p></Pagina>;
   } else if (area === 'vistorias') {
-    tela = <Coleta registros={registros} aviso={aviso} filtros={filtrosLista} onFiltros={setFiltrosLista} onAtualizar={carregar} erro={erro} />;
+    tela = <Coleta registros={registros} aviso={aviso} filtros={filtrosLista} onFiltros={setFiltrosLista} onAtualizar={carregar} onExcluida={aoExcluir} erro={erro} />;
   } else {
     tela = <Analise registros={registros.filter(temChecklist)} filtros={filtrosAnalise} onFiltros={setFiltrosAnalise} />;
   }

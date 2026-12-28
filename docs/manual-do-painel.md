@@ -25,10 +25,12 @@ Busque, filtre, abra e baixe cada uma, ou todas em **Baixar** (planilha ou JSON)
 3. Confira data, IAA e avisos. Preencha o bloco quando houver mais de um prédio no endereço.
 4. Toque em **Importar**. O nome da escola, os nomes de pessoas, as fotos e as observações não são enviados.
 
+**Excluir:** toque na lixeira ao lado da vistoria, na lista, ou em **Excluir**, no alto da vistoria aberta. Use só para testes, envios repetidos ou pedidos de exclusão. Não dá para desfazer, e a cópia no Google Drive precisa ser apagada à parte.
+
 As importadas ficam marcadas, e **Mais filtros**, na Análise, passa a ter a opção **Origem**. Elas também vão para o Google Drive. As de antes de 19/09/2026 usavam outra numeração das perguntas: o painel converte as respostas e recusa os casos em que não há certeza.
 
 **Pedido de exclusão (LGPD):**
-1. Encontre a vistoria pelo endereço e pela data, abra **Dados do local** e toque em **Excluir vistoria**.
+1. Encontre a vistoria pelo endereço e pela data, e toque em **Excluir**.
 2. Apague o JSON e o PDF dela na pasta do Google Drive, inclusive da lixeira.
 3. Avise que as cópias de segurança automáticas levam até 8 semanas para deixar de tê-la. Apague também as cópias baixadas à mão, se houver.
 

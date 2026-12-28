@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { IconAlertTriangle, IconCheck, IconChevronRight, IconDownload, IconFilter, IconRefresh, IconSearch, IconUpload } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconChevronRight, IconDownload, IconFilter, IconRefresh, IconSearch, IconTrash, IconUpload } from '@tabler/icons-react';
 import { checklistDaVistoria, temChecklist } from '../src/dados/checklist';
 import { classificarNota } from '../src/dados/classificacao';
 import { coletaParaCsv } from '../src/dados/coletaCsv';
@@ -8,6 +8,7 @@ import { baixar, dataBr, filtrar, hoje, indiceDe, localDe, texto } from './forma
 import { Aviso, Botao, BotaoIcone, Janela, Menu, Nota, Pagina, Selo } from './pecas';
 import { ir } from './rota';
 import { useCelular } from './uso';
+import ExcluirVistoria from './ExcluirVistoria';
 
 const VAZIO = { busca: '', rede: null, faixa: '', origem: null };
 const lugar = r => [r.ficha?.bairro, r.ficha?.cidade].map(texto).filter(Boolean).join(', ') || 'Cidade não informada';
@@ -15,10 +16,11 @@ const Marcas = ({ r }) => (importada(r) || !temChecklist(r)) && (
   <span className="selos">{importada(r) && <Selo>Importada</Selo>}{!temChecklist(r) && <Selo tom="am">Versão desconhecida</Selo>}</span>
 );
 
-export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onAtualizar }) {
+export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onAtualizar, onExcluida }) {
   const f = filtros ?? VAZIO;
   const [abertos, setAbertos] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
+  const [aExcluir, setAExcluir] = useState(null);
   const celular = useCelular();
   const id = useId();
 
@@ -34,6 +36,7 @@ export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onA
     setAtualizando(false);
   }
 
+  const botaoExcluir = r => <BotaoIcone nome={`Excluir a vistoria: ${localDe(r)}${r.ficha?.data ? `, de ${dataBr(r.ficha.data)}` : ''}`} icone={IconTrash} onClick={() => setAExcluir(r)} />;
   const botaoAtualizar = <BotaoIcone nome={atualizando ? 'Atualizando' : 'Atualizar a lista'} icone={IconRefresh} disabled={atualizando} onClick={atualizar} />;
   const rede = (
     <div className="campo">
@@ -91,11 +94,12 @@ export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onA
       {visiveis.length > 0 && celular && (
         <ul className="lista bloco junto">
           {visiveis.map(r => (
-            <li key={r.id}>
+            <li key={r.id} className="linha-cartao">
               <button type="button" className="cartao" onClick={() => ir('vistorias', r.id)}>
                 <span><strong>{localDe(r)}</strong><small>{lugar(r)} · {dataBr(r.ficha?.data) || dataBr(r.enviadaEm)}</small><Nota nota={comNota.get(r.id)} /><Marcas r={r} /></span>
                 <IconChevronRight size={20} aria-hidden="true" />
               </button>
+              {botaoExcluir(r)}
             </li>
           ))}
         </ul>
@@ -103,7 +107,7 @@ export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onA
       {visiveis.length > 0 && !celular && (
         <div className="bloco rente">
           <table className="t">
-            <thead><tr><th scope="col">Local</th><th scope="col">Rede</th><th scope="col">Vistoria</th><th scope="col">Recebida</th><th scope="col">IAA</th></tr></thead>
+            <thead><tr><th scope="col">Local</th><th scope="col">Rede</th><th scope="col">Vistoria</th><th scope="col">Recebida</th><th scope="col">IAA</th><th scope="col"><span className="so-leitor">Excluir</span></th></tr></thead>
             <tbody>
               {visiveis.map(r => (
                 <tr key={r.id}>
@@ -112,11 +116,17 @@ export default function Coleta({ registros, aviso, erro, filtros, onFiltros, onA
                   <td>{dataBr(r.ficha?.data) || '–'}</td>
                   <td>{dataBr(r.enviadaEm)}</td>
                   <td><Nota nota={comNota.get(r.id)} /><Marcas r={r} /></td>
+                  <td className="t-acao">{botaoExcluir(r)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {aExcluir && (
+        <ExcluirVistoria registro={aExcluir} onFechar={() => setAExcluir(null)}
+          onExcluida={id => { setAExcluir(null); onExcluida(id); }} />
       )}
 
       {abertos && (

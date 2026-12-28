@@ -187,7 +187,9 @@ dialog::backdrop { background: var(--veu); }
 .local:hover:not(:disabled) { background: none; }
 .local:hover strong { text-decoration: underline; }
 .local strong { font-weight: 600; color: inherit; }
-.cartao { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 0; background: none; border: 0; border-radius: 0; text-align: left; font-weight: 400; }
+.t .t-acao { width: 60px; padding: 0 8px; }
+.linha-cartao { display: flex; align-items: center; }
+.cartao { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0; background: none; border: 0; border-radius: 0; text-align: left; font-weight: 400; }
 .cartao:hover:not(:disabled) { background: none; }
 .cartao:hover strong { text-decoration: underline; }
 .cartao .nota strong { text-decoration: none; }

@@ -20,12 +20,19 @@ A aplicação digital operacionaliza o levantamento de dados em vistorias *in lo
 - Perguntas de triagem contextual com encadeamento automático de itens não aplicáveis (N/A);
 - Registro de conformidades, não conformidades, observações técnicas e registro fotográfico de apoio;
 - Cálculo do Índice de Avaliação de Acessibilidade (IAA), discriminado por seção e índice consolidado;
-- Interface responsiva orientada à utilização em campo por meio de dispositivos móveis, tablets ou computadores.
+- Vistoria em grupo, com vários aparelhos preenchendo a mesma vistoria;
+- Funcionamento sem internet, com relatórios em PDF e planilha;
+- Interface responsiva orientada à utilização em campo por meio de dispositivos móveis, tablets ou computadores;
+- Painel da equipe, em site separado, com a análise geral, as vistorias recebidas e a edição do checklist.
+
+## Materiais de apoio
+
+O projeto inclui também um **Guia de vistoria**, para quem usa o aplicativo, e uma **Cartilha de acessibilidade**, para as escolas. Os dois estão em revisão pela equipe e ainda não fazem parte deste repositório.
 
 ## Instruções de Instalação e Execução
 
 ### Pré-requisitos
-- Node.js (versão 18 ou superior)
+- Node.js 22.12 ou superior
 - Gerenciador de pacotes npm
 
 ### Procedimento
@@ -68,18 +75,20 @@ Use `patch` para correções e conteúdo, `minor` para funções novas e `major`
 - [Se algo der errado](docs/se-algo-der-errado.md)
 - Instalação: [painel](painel/LEIAME.md) e [cópia no Google Drive](scripts/drive/LEIAME.md)
 
-## Dados Institucionais e Equipe
+## Dados institucionais
 
-- **Instituição Proponente**: Universidade Federal do Cariri (UFCA)
-- **Unidade Acadêmica**: Centro de Ciências e Tecnologia (CCT)
+- **Instituição proponente**: Universidade Federal do Cariri (UFCA)
+- **Unidade acadêmica**: Centro de Ciências e Tecnologia (CCT)
 - **Edital**: Edital 03/2025/PROEX (Projetos Ampla Concorrência 2026)
-- **Área do Conhecimento (CNPq)**: Engenharias / Direitos Humanos e Justiça
+- **Área do conhecimento (CNPq)**: Engenharias / Direitos Humanos e Justiça
 
-### Coordenação
-- Profa. Antonia Fabiana Marques Almeida (Coordenadora)
-- Prof. Marcos José Timbó Lima Gomes (Coordenador Adjunto)
+## Créditos
 
-### Equipe Discente (Voluntários)
-- Samuel Sousa Santos
-- Camilo Erdos Viana da Silva
-- Danilo Ferreira da Silva
+| Função | Nome |
+|---|---|
+| Criação e coordenação do projeto | Profa. Antônia Fabiana Marques Almeida |
+| Coordenação adjunta | Prof. Marcos José Timbó Lima Gomes |
+| Estudantes de Engenharia Civil | Camilo Erdos Viana da Silva, Danilo Ferreira da Silva, Samuel Sousa Santos e Wanessa Rodrigues Marques |
+| Criação do aplicativo e ilustrações | Samuel Sousa Santos |
+
+Os mesmos créditos aparecem na tela **Sobre** do aplicativo (`src/telas/Sobre.jsx`). Ao mudar um, mude o outro.

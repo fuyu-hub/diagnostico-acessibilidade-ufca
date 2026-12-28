@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { IconAlertTriangle, IconCheck, IconChevronDown, IconDownload, IconTrash, IconX } from '@tabler/icons-react';
 import { checklistDaVistoria, temChecklist } from '../src/dados/checklist';
 import { importada } from './calculos';
-import { excluirDaColeta } from './nuvem';
 import { baixar, dataBr, indiceDe, localDe, texto } from './formato';
-import { Abas, Aviso, Botao, Janela, Nota, Pagina, Selo } from './pecas';
+import { Abas, Aviso, Botao, Nota, Pagina, Selo } from './pecas';
 import { trocar } from './rota';
 import { useCelular } from './uso';
+import ExcluirVistoria from './ExcluirVistoria';
 
 const RESPOSTAS = { conforme: ['Conforme', 'verde', IconCheck], nao_conforme: ['Não conforme', 'verm', IconX], nao_aplica: ['Não se aplica', 'cin'] };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -16,8 +16,6 @@ const Dados = ({ lista }) => <dl className="dados">{lista.map(([rotulo, valor]) 
 export default function Vistoria({ registro, aba: pedida, onExcluida }) {
   const [secaoId, setSecaoId] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
-  const [excluindo, setExcluindo] = useState(false);
-  const [erro, setErro] = useState('');
   const celular = useCelular();
   const aba = ['todas', 'dados'].includes(pedida) ? pedida : 'nao';
 
@@ -58,22 +56,15 @@ export default function Vistoria({ registro, aba: pedida, onExcluida }) {
       </ul>
     ));
 
-  async function excluir() {
-    setExcluindo(true);
-    setErro('');
-    try {
-      await excluirDaColeta(registro.id);
-      onExcluida(registro.id);
-    } catch {
-      setErro('Não foi possível excluir. Verifique a internet e tente de novo.');
-      setExcluindo(false);
-    }
-  }
-
   return (
     <Pagina titulo={localDe(registro)} volta={{ para: ['vistorias'], nome: 'Vistorias' }}
       sub={<><span>{[texto(f.cidade), dataBr(f.data)].filter(Boolean).join(' · ')}</span>{importada(registro) && <Selo>Importada</Selo>}</>}
-      acoes={<Botao icone={IconDownload} onClick={() => baixar(`vistoria-${registro.id}.json`, JSON.stringify(registro, null, 2), 'application/json')}>Baixar JSON</Botao>}
+      acoes={(
+        <>
+          <Botao icone={IconDownload} onClick={() => baixar(`vistoria-${registro.id}.json`, JSON.stringify(registro, null, 2), 'application/json')}>Baixar JSON</Botao>
+          <Botao tipo="perigo" icone={IconTrash} onClick={() => setConfirmando(true)}>Excluir</Botao>
+        </>
+      )}
     >
       {!temChecklist(registro) && <Aviso tom="am" icone={IconAlertTriangle}>Esta vistoria cita uma versão do checklist que não existe. O envio pode ser inválido.</Aviso>}
       <section className="bloco placar" aria-label="Resultado">
@@ -115,25 +106,10 @@ export default function Vistoria({ registro, aba: pedida, onExcluida }) {
         <>
           <section className="bloco"><h2>O local</h2><Dados lista={dados.filter(([, v]) => v)} />{faltam.length > 0 && <p className="apoio">Não informados: {faltam.join(', ')}.</p>}</section>
           <section className="bloco"><h2>Registro</h2><Dados lista={registroDe} /></section>
-          <section className="campos">
-            <div><h3>Excluir da coleta</h3><p>Use só para testes, envios repetidos ou pedidos de exclusão. Não é possível desfazer.</p></div>
-            <div><Botao tipo="perigo" icone={IconTrash} onClick={() => { setErro(''); setConfirmando(true); }}>Excluir vistoria</Botao></div>
-          </section>
         </>
       )}
 
-      {confirmando && (
-        <Janela titulo="Excluir esta vistoria?" travada={excluindo} onFechar={() => setConfirmando(false)} botoes={(
-          <>
-            <Botao disabled={excluindo} onClick={() => setConfirmando(false)}>Cancelar</Botao>
-            <Botao tipo="perigo-cheio" disabled={excluindo} onClick={excluir}>{excluindo ? 'Excluindo…' : 'Excluir'}</Botao>
-          </>
-        )}>
-          <p><strong>{localDe(registro)}</strong>{dataBr(f.data) && `, de ${dataBr(f.data)}`}. Não é possível desfazer.</p>
-          <p>A cópia no Google Drive e a vistoria no aparelho de quem preencheu continuam existindo. Se ela for editada no aparelho, será enviada de novo.</p>
-          <p role="alert" className="erro">{erro}</p>
-        </Janela>
-      )}
+      {confirmando && <ExcluirVistoria registro={registro} onFechar={() => setConfirmando(false)} onExcluida={onExcluida} />}
     </Pagina>
   );
 }
