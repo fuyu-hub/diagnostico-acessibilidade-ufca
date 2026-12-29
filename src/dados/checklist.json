@@ -150,7 +150,7 @@
       "dependeDe": null,
       "referencia": "NBR 9050:2020 - 4.3 (Área de Circulação e de Manobra), 4.3.3",
       "dica": "Orelhões e floreiras nessa altura não são detectados pela bengala, que varre o piso. O risco é bater o corpo ou o rosto.",
-      "comoAveriguar": "[Trena] Procure objetos presos às paredes entre 0,60 m e 2,10 m de altura. Meça quanto avançam sobre a calçada. Se passarem de 10 cm, confira se há piso tátil de alerta embaixo.",
+      "comoAveriguar": "[Trena] Procure objetos presos às paredes entre 0,60 m e 2,10 m de altura. Meça quanto avançam sobre a calçada. Se passarem de 10 cm, confira se há piso tátil de alerta em volta, a 0,60 m do objeto.",
       "imagem": "objetos_salientes.svg"
     },
     {
@@ -827,7 +827,7 @@
       "dependeDe": null,
       "referencia": "NBR 9050:2020 - 5.4 (Aplicações Essenciais), 5.4.6; Mota e Sonza (2024, p. 26)",
       "dica": "Comece por escadas e mudanças de direção, onde o risco é maior. Veja se tapetes não cobrem a sinalização.",
-      "comoAveriguar": "[Visual] Procure piso de alerta nas portas de acesso, mudanças de direção, início e fim de escadas e rampas internas e sob obstáculos suspensos. Anote onde faltar.",
+      "comoAveriguar": "[Visual] Procure piso de alerta nas portas de acesso, mudanças de direção, início e fim de escadas e rampas internas e em volta de obstáculos suspensos. Anote onde faltar.",
       "imagem": "piso_tatil_interno.svg"
     },
     {
@@ -2042,11 +2042,11 @@
       "tipo": "tecnico",
       "secaoId": 8,
       "subgrupo": "Localização e Quantidade",
-      "pergunta": "O número mínimo de sanitários acessíveis atende à legislação: 5% do total de peças sanitárias (mínimo de 1 por sexo por pavimento) para edificações de uso público? (Ver Tabela 7 da NBR 9050.)",
+      "pergunta": "O número mínimo de sanitários acessíveis atende à Tabela 7 da NBR 9050? (Edificação pública existente: 1 por pavimento onde houver sanitários. Edificação nova: 5% do total de cada peça sanitária, com mínimo de 1 por sexo em cada pavimento.)",
       "dependeDe": null,
       "referencia": "NBR 9050:2020 - 7.4 (Quantificação e Características), 7.4.3; Tabela 7",
-      "dica": "Arredonde para cima e consulte a Tabela 7 da NBR 9050. Faça a contagem pavimento por pavimento.",
-      "comoAveriguar": "[Contagem] Conte as peças sanitárias e calcule 5%. Conte os sanitários acessíveis e confira se há ao menos 1 por sexo em cada pavimento.",
+      "dica": "Arredonde para cima. Se não souber se a construção é nova, pergunte o ano da obra e anote.",
+      "comoAveriguar": "[Contagem] Escola que já existe: confira se há ao menos 1 sanitário acessível em cada pavimento que tem sanitários. Construção nova: calcule 5% de cada peça sanitária, com no mínimo 1 por sexo em cada pavimento.",
       "imagem": null
     },
     {
@@ -2323,12 +2323,12 @@
       "tipo": "tecnico",
       "secaoId": 9,
       "subgrupo": "Balcão de Atendimento",
-      "pergunta": "O balcão de atendimento acessível tem superfície com largura mínima de 0,90 m, altura livre mínima sob o tampo de 0,73 m e profundidade livre mínima de 0,50 m?",
+      "pergunta": "O balcão de atendimento acessível tem superfície com largura mínima de 0,90 m, altura livre mínima sob o tampo de 0,73 m e profundidade livre mínima de 0,30 m?",
       "dependeDe": null,
-      "referencia": "NBR 9050:2020 - 9.3 (Mesas ou Superfícies), 9.3.3.3",
+      "referencia": "NBR 9050:2020 - 9.2 (Balcão, Bilheterias e Balcões de Informação), 9.2.1.4 e 9.2.1.5",
       "dica": "Balcão com frente fechada até o piso impede a aproximação, mesmo com a altura correta.",
-      "comoAveriguar": "[Trena] No balcão acessível, meça a largura da superfície (mínimo de 0,90 m) e, sob o tampo, a altura livre (0,73 m) e a profundidade livre (0,50 m).",
-      "imagem": "mesa_vao_livre.svg"
+      "comoAveriguar": "[Trena] No balcão acessível, meça a largura da superfície (mínimo de 0,90 m) e, sob o tampo, a altura livre (0,73 m) e a profundidade livre (0,30 m).",
+      "imagem": "balcao_atendimento.svg"
     },
     {
       "id": 142,

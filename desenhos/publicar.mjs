@@ -8,7 +8,8 @@ const APROVADAS = {
   corrimao_alturas: [24, 27, 28, 73, 76, 77],
   sanitario_area_manobra: [155],
   // Lote 1
-  mesa_vao_livre: [98, 103, 112, 114, 132, 141, 146],
+  mesa_vao_livre: [98, 103, 112, 114, 132, 146],
+  balcao_atendimento: [141],
   porta_vao_livre: [30, 92, 107, 139, 174],
   comandos_alturas: [46, 101, 111, 147, 183],
   giro_180: [113, 133, 137, 142, 181],

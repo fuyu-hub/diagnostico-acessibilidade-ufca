@@ -154,7 +154,7 @@ function pisoTatilInterno() {
   return {
     nome: 'piso_tatil_interno', itens: [51, 52, 53, 86],
     titulo: 'Piso tátil no interior da edificação',
-    descricao: 'Corredor em perspectiva. O piso tátil direcional, em linhas, conduz da entrada aos destinos. O piso tátil de alerta, em pontos, marca a mudança de direção, a porta de acesso e o início e o fim de escadas e rampas; também junto à porta do elevador e sob obstáculos suspensos.',
+    descricao: 'Corredor em perspectiva. O piso tátil direcional, em linhas, conduz da entrada aos destinos. O piso tátil de alerta, em pontos, marca a mudança de direção, a porta de acesso e o início e o fim de escadas e rampas; também junto à porta do elevador e em volta de obstáculos suspensos.',
     s,
   };
 }
@@ -444,9 +444,41 @@ function mesaVaoLivre() {
   s += tb(30, 644, 'Largura livre') + ta(30, 680, 'mín. 0,80 m', { peso: 700 });
   s += texto(700, 644, 'Profundidade livre', { tam: A, anc: 'end' }) + texto(700, 680, 'mín. 0,50 m', { tam: A, anc: 'end' });
   return {
-    nome: 'mesa_vao_livre', itens: [98, 103, 112, 114, 132, 141, 146],
+    nome: 'mesa_vao_livre', itens: [98, 103, 112, 114, 132, 146],
     titulo: 'Vão livre sob mesas e bancadas',
     descricao: 'Mesa vista de frente e de lado. O espaço livre sob o tampo, sem contar pés, travessas e gavetas, tem altura mínima de 0,73 metro, largura mínima de 0,80 metro e profundidade mínima de 0,50 metro.',
+    s,
+  };
+}
+
+// O mesmo vão, com a medida própria do balcão: 0,30 m de profundidade (NBR 9050:2020, 9.2.1.5)
+function balcaoAtendimento() {
+  const S = 330, PISO = 560, H = 0.73 * S, TAMPO = 26, yBaixo = PISO - H, yTopo = yBaixo - TAMPO;
+  let s = piso(20, 700, PISO, 40);
+  s += texto(360, 56, 'Balcão de atendimento', { tam: T });
+  s += texto(360, 96, 'espaço livre sob o tampo', { tam: A, peso: 500 });
+  // De frente
+  const l = 0.8 * S, x0 = 120;
+  s += texto(x0 + l / 2, yTopo - 40, 'Vista de frente', { tam: A });
+  s += `<rect x="${x0}" y="${yBaixo}" width="${l}" height="${H}" fill="${ZONA}"/>`;
+  s += ret(x0 - 40, yTopo, l + 80, TAMPO, C.branco);
+  s += ret(x0 - 26, yBaixo, 26, H, C.parede) + ret(x0 + l, yBaixo, 26, H, C.parede);
+  s += seta({ x: 73, y: PISO }, { x: 73, y: yBaixo }, { largura: 3, ponta: 12 });
+  s += vertical(56, (PISO + yBaixo) / 2, 'mín. 0,73 m', A);
+  s += vertical(27, (PISO + yBaixo) / 2, 'altura livre', A, 500);
+  s += seta({ x: x0 + l / 2 - 0.45 * S, y: yTopo - 16 }, { x: x0 + l / 2 + 0.45 * S, y: yTopo - 16 }, { largura: 3, ponta: 12 });
+  // De lado
+  const xFundo = 490, prof = 0.3 * S;
+  s += texto(xFundo + 70, yTopo - 40, 'Vista de lado', { tam: A });
+  s += `<rect x="${xFundo}" y="${yBaixo}" width="${prof}" height="${H}" fill="${ZONA}"/>`;
+  s += ret(xFundo - 26, yTopo, prof + 70, TAMPO, C.branco) + ret(xFundo - 26, yBaixo, 26, H, C.parede);
+  s += seta({ x: xFundo, y: PISO - 40 }, { x: xFundo + prof, y: PISO - 40 }, { largura: 3, ponta: 12 });
+  s += tb(30, 644, 'Superfície') + ta(30, 680, 'mín. 0,90 m', { peso: 700 });
+  s += texto(700, 644, 'Profundidade livre', { tam: A, anc: 'end' }) + texto(700, 680, 'mín. 0,30 m', { tam: A, anc: 'end' });
+  return {
+    nome: 'balcao_atendimento', itens: [141],
+    titulo: 'Balcão de atendimento acessível',
+    descricao: 'Balcão de atendimento visto de frente e de lado. A superfície tem largura mínima de 0,90 metro. O espaço livre sob o tampo tem altura mínima de 0,73 metro e profundidade mínima de 0,30 metro.',
     s,
   };
 }
@@ -481,7 +513,7 @@ function giro360() {
 // ---------------------------------------------------------------------------
 export const LOTE3_QUADRADAS = [
   comandosAlturas, inclinacaoLongitudinal, pisoTatilInterno, escadaPisoTatil, elevadorBotoeira, elevadorEntrada,
-  bebedouroBica, bebedouroAlturas, sinalizacaoPorta, portaEspacoLateral, mesaVaoLivre, giro360,
+  bebedouroBica, bebedouroAlturas, sinalizacaoPorta, portaEspacoLateral, mesaVaoLivre, balcaoAtendimento, giro360,
 ];
 
 const saida = new URL('./saida/quadradas/', import.meta.url);

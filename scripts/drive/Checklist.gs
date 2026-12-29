@@ -552,7 +552,7 @@ const CHECKLIST = [
    ],
    [
     151,
-    "O número mínimo de sanitários acessíveis atende à legislação: 5% do total de peças sanitárias (mínimo de 1 por sexo por pavimento) para edificações de uso público? (Ver Tabela 7 da NBR 9050.)"
+    "O número mínimo de sanitários acessíveis atende à Tabela 7 da NBR 9050? (Edificação pública existente: 1 por pavimento onde houver sanitários. Edificação nova: 5% do total de cada peça sanitária, com mínimo de 1 por sexo em cada pavimento.)"
    ],
    [
     152,
@@ -645,7 +645,7 @@ const CHECKLIST = [
    ],
    [
     141,
-    "O balcão de atendimento acessível tem superfície com largura mínima de 0,90 m, altura livre mínima sob o tampo de 0,73 m e profundidade livre mínima de 0,50 m?"
+    "O balcão de atendimento acessível tem superfície com largura mínima de 0,90 m, altura livre mínima sob o tampo de 0,73 m e profundidade livre mínima de 0,30 m?"
    ],
    [
     142,

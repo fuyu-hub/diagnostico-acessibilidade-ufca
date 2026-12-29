@@ -79,11 +79,50 @@ function mesaVaoLivre() {
 
   return {
     nome: 'mesa_vao_livre',
-    itens: [98, 103, 112, 114, 132, 141, 146],
+    itens: [98, 103, 112, 114, 132, 146],
     derivados: [],
     svg: documento({
       titulo: 'Vão livre sob mesas e bancadas',
       descricao: 'Mesa vista de frente e de lado. O espaço livre sob o tampo tem altura mínima de 0,73 metro, largura mínima de 0,80 metro e profundidade mínima de 0,50 metro, sem contar pés, travessas e gavetas.',
+      conteudo: s,
+    }),
+  };
+}
+
+// O mesmo vão, com a medida própria do balcão: 0,30 m de profundidade (NBR 9050:2020, 9.2.1.5)
+function balcaoAtendimento() {
+  const S = 430, PISO = 660, H = 0.73 * S, TAMPO = 28;
+  const yBaixo = PISO - H, yTopo = yBaixo - TAMPO;
+  let s = piso(30, 1346, PISO);
+
+  // De frente
+  const l = 0.8 * S, x0 = 262;
+  s += texto(x0 + l / 2, 200, 'Vista de frente', { tam: 27 });
+  s += `<rect x="${x0}" y="${yBaixo}" width="${l}" height="${H}" fill="${ZONA}"/>`;
+  s += ret(x0 - 48, yTopo, l + 96, TAMPO, C.branco);
+  s += ret(x0 - 26, yBaixo, 26, H, C.parede) + ret(x0 + l, yBaixo, 26, H, C.parede);
+  s += cotaV(x0 - 74, PISO, yBaixo, 'Altura livre', { sub: 'mín. 0,73 m', ext: 28 });
+  s += seta({ x: x0 + l / 2 - 0.45 * S, y: yTopo - 20 }, { x: x0 + l / 2 + 0.45 * S, y: yTopo - 20 }, { ponta: 10, largura: 2.5 });
+  s += texto(x0 + l / 2, yTopo - 36, 'Superfície: mín. 0,90 m', { tam: 25 });
+
+  // De lado
+  const xFundo = 830, prof = 0.3 * S, xFrente = xFundo + prof;
+  s += texto(xFundo + 150, 200, 'Vista de lado', { tam: 27 });
+  s += `<rect x="${xFundo}" y="${yBaixo}" width="${prof}" height="${H}" fill="${ZONA}"/>`;
+  s += ret(xFundo - 26, yTopo, prof + 110, TAMPO, C.branco);
+  s += ret(xFundo - 26, yBaixo, 26, H, C.parede);
+  s += cotaH(xFundo, xFrente, yBaixo + 170, 'Profundidade livre', { sub: 'mín. 0,30 m' });
+
+  s += texto(688, 96, 'Balcão de atendimento', { tam: 30, halo: false });
+  s += texto(688, 134, 'Espaço livre sob o tampo', { tam: 23, peso: 500, halo: false });
+
+  return {
+    nome: 'balcao_atendimento',
+    itens: [141],
+    derivados: [],
+    svg: documento({
+      titulo: 'Balcão de atendimento acessível',
+      descricao: 'Balcão de atendimento visto de frente e de lado. A superfície tem largura mínima de 0,90 metro. O espaço livre sob o tampo tem altura mínima de 0,73 metro e profundidade mínima de 0,30 metro.',
       conteudo: s,
     }),
   };
@@ -551,4 +590,4 @@ function rebaixamento() {
   };
 }
 
-export const LOTE1 = [mesaVaoLivre, portaVaoLivre, comandosAlturas, giro180, escadaDegrau, auditorioPcr, baciaBarras, pisoTatilInterno, bebedouroAlturas, rebaixamento];
+export const LOTE1 = [mesaVaoLivre, balcaoAtendimento, portaVaoLivre, comandosAlturas, giro180, escadaDegrau, auditorioPcr, baciaBarras, pisoTatilInterno, bebedouroAlturas, rebaixamento];

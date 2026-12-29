@@ -1,7 +1,6 @@
 import { VERSAO_TERMO } from '../dados/consentimento';
 
-// RASCUNHO do termo, aguardando revisão da coordenação e do encarregado de dados da UFCA
-// (Escopo 09, pendências P3 e P4): base legal, prazo de guarda e canal de contato.
+// Texto do termo 3.2, aprovado pela equipe em 29/12/2026.
 // Mudança relevante no texto exige subir VERSAO_TERMO, para pedir o aceite de novo.
 
 export const RESUMO_PESQUISA =

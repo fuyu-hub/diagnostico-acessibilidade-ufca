@@ -78,7 +78,8 @@ const IMAGENS = [
   ['elevador_entrada', 'cena', 3, [81, 85], 'Porta e piso com contraste', ''],
   ['bebedouro_alturas', 'tecnico', 1, [88, 89, 90], 'Duas alturas, vão e acionamento', ''],
   ['bebedouro_bica', 'tecnico', 3, [87, 184], 'Bica frontal de jato inclinado', 'Os dois itens parecem duplicados'],
-  ['mesa_vao_livre', 'tecnico', 1, [98, 103, 112, 114, 132, 141, 146], 'Vão sob carteira, mesa ou bancada', 'Uma imagem para 7 itens'],
+  ['mesa_vao_livre', 'tecnico', 1, [98, 103, 112, 114, 132, 146], 'Vão sob carteira, mesa ou bancada', 'Uma imagem para 6 itens'],
+  ['balcao_atendimento', 'tecnico', 1, [141], 'Vão sob o balcão de atendimento', 'Profundidade de 0,30 m'],
   ['giro_360', 'tecnico', 1, [99], 'Área de giro de 1,50 m', 'Candidata a animação'],
   ['giro_180', 'tecnico', 1, [113, 133, 137, 142, 181], 'Área de manobra de 1,20 m × 1,50 m', 'Candidata a animação'],
   ['lousa_tela_altura', 'tecnico', 2, [100, 102], 'Borda inferior da lousa ou tela', ''],
@@ -185,7 +186,7 @@ for (const i of TECNICOS) {
   linhas.push([i.id, nomeSecao[i.secaoId], i.subgrupo, i.pergunta, s, i.dica, i.comoAveriguar, metodo.get(i.id), manter ? '(manter)' : t.dica, manter ? '(manter)' : t.como, imagemDe.get(i.id) || `— ${semImagem.get(i.id)}`, animacaoDe(i.id), '', ''].map(celula).join(';'));
 }
 // A planilha guarda os textos anteriores à revisão: só é regravada com --planilha
-if (process.argv.includes('--planilha')) writeFileSync(new URL('../../planejamento/em_andamento/revisao_itens.csv', import.meta.url), '﻿' + linhas.join('\r\n'));
+if (process.argv.includes('--planilha')) writeFileSync(new URL('../../../planejamento/em_andamento/revisao_itens.csv', import.meta.url), '﻿' + linhas.join('\r\n'));
 
 // Textos a aplicar no checklist: tudo que não estava adequado
 writeFileSync(new URL('./saida/textos_revisados.json', import.meta.url), JSON.stringify(

@@ -49,8 +49,13 @@ function objetosSalientes() {
   s += ret(xp, y(1.2), longo, 0.42 * S, '#dc2626');
   s += seta({ x: xp, y: y(1.2) - 18 }, { x: xp + longo, y: y(1.2) - 18 }, { ponta: 10, largura: 2.5 });
   s += chamada({ x: xp + longo, y: y(1.0) }, 880, y(1.03), [['Mais de 10 cm', 700], ['Precisa de piso tátil de alerta', 500]], 874, y(1.03) - 6);
-  s += faixaPontos(xp, PISO, longo + 60, 26, 13);
-  s += chamada({ x: xp + longo + 60, y: PISO + 8 }, 880, 642, [['Alerta no piso, sob o objeto', 700]], 874, 636);
+  // NBR 16537:2024, 6.8: o alerta fica em volta da projeção, a 0,60 m dela
+  const xa = xp + longo + 0.6 * S, la = 0.25 * S;
+  s += `<path d="M${xp + longo} ${y(1.2) + 0.42 * S} V${PISO}" stroke="${C.linha}" stroke-width="2" stroke-dasharray="8 6" fill="none"/>`;
+  s += seta({ x: xp + longo, y: PISO - 26 }, { x: xa, y: PISO - 26 }, { ponta: 10, largura: 2.5 });
+  s += texto((xp + longo + xa) / 2, PISO - 40, '0,60 m', { tam: 23, peso: 700 });
+  s += faixaPontos(xa, PISO, la, 26, 13);
+  s += chamada({ x: xa + la, y: PISO + 8 }, 880, 642, [['Alerta em volta do objeto', 700]], 874, 636);
 
   s += texto(xp + 260, y(2.1) + 40, 'Entre 0,60 m e 2,10 m de altura', { tam: 23, halo: false });
 
@@ -58,7 +63,7 @@ function objetosSalientes() {
     nome: 'objetos_salientes', itens: [7, 50], derivados: [],
     svg: documento({
       titulo: 'Objetos salientes na parede',
-      descricao: 'Corte de uma parede. Entre 0,60 e 2,10 metros de altura, objetos que avançam até 10 centímetros podem ficar sem sinalização. Os que avançam mais de 10 centímetros precisam de piso tátil de alerta sob o objeto.',
+      descricao: 'Corte de uma parede. Entre 0,60 e 2,10 metros de altura, objetos que avançam até 10 centímetros podem ficar sem sinalização. Os que avançam mais de 10 centímetros precisam de piso tátil de alerta em volta, a 0,60 metro do objeto.',
       conteudo: s,
     }),
   };

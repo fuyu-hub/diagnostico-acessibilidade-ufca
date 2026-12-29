@@ -280,11 +280,14 @@ function objetosSalientes() {
   s += ta(240, 266, 'sem sinalização');
   s += tt(360, 360, 'Mais de 10 cm');
   s += ta(360, 396, 'piso tátil de alerta');
-  // Piso e alerta sob o objeto
+  // Piso e alerta em volta do objeto, a 0,60 m da projeção (NBR 16537:2024, 6.8)
+  const XA = 340 + 0.6 * S, LA = 0.25 * S;
   s += `<rect x="0" y="${CHAO}" width="720" height="80" fill="${C.piso}" stroke="${C.linha}" stroke-width="2.5"/>`;
-  s += `<rect x="190" y="${CHAO - 10}" width="150" height="12" fill="${C.tatil}" stroke="${C.linha}" stroke-width="2"/>`;
-  for (let x = 200; x < 336; x += 16) s += `<circle cx="${x}" cy="${CHAO - 12}" r="4" fill="${C.relevo}"/>`;
-  s += linha(265, 480, 265, CHAO - 18, 2.5, C.linha, 'stroke-dasharray="8 6"');
+  s += `<rect x="${XA}" y="${CHAO - 10}" width="${LA}" height="12" fill="${C.tatil}" stroke="${C.linha}" stroke-width="2"/>`;
+  for (let x = XA + 8; x < XA + LA - 4; x += 14) s += `<circle cx="${x}" cy="${CHAO - 12}" r="4" fill="${C.relevo}"/>`;
+  s += linha(340, 410, 340, CHAO, 2.5, C.linha, 'stroke-dasharray="8 6"');
+  s += seta({ x: 340, y: CHAO - 34 }, { x: XA, y: CHAO - 34 }, { largura: 3, ponta: 13 });
+  s += texto((340 + XA) / 2, CHAO - 52, '0,60 m', { tam: A, peso: 700 });
   // Cotas
   s += seta({ x: 112, y: CHAO }, { x: 112, y: Y060 }, { largura: 3, ponta: 13 });
   s += vertical(92, (CHAO + Y060) / 2, '0,60 m', A);
@@ -293,7 +296,7 @@ function objetosSalientes() {
   return {
     nome: 'objetos_salientes', itens: [7, 50],
     titulo: 'Objetos salientes nas paredes',
-    descricao: 'Vista lateral de uma parede. Entre 0,60 metro e 2,10 metros de altura, objetos que avançam até 10 centímetros podem ficar sem sinalização. Os que avançam mais de 10 centímetros precisam de piso tátil de alerta no piso, sob o objeto.',
+    descricao: 'Vista lateral de uma parede. Entre 0,60 metro e 2,10 metros de altura, objetos que avançam até 10 centímetros podem ficar sem sinalização. Os que avançam mais de 10 centímetros precisam de piso tátil de alerta em volta, a 0,60 metro do objeto.',
     s,
   };
 }

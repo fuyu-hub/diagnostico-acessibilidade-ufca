@@ -54,6 +54,7 @@ export const ILUSTRACOES_QUADRADAS = new Set([
   'sinalizacao_porta.svg',
   'porta_espaco_lateral.svg',
   'mesa_vao_livre.svg',
+  'balcao_atendimento.svg',
   'giro_360.svg',
   // Lote 4 (desenhos/quadradas_lote4.mjs)
   'lousa_tela_altura.svg',
